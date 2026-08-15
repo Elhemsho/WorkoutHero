@@ -1,0 +1,309 @@
+import 'package:flutter/material.dart';
+import '../../domain/workout_plan.dart';
+import '../../domain/exercise.dart';
+
+class WorkoutPlanEditScreen extends StatefulWidget {
+  final String planId;
+
+  const WorkoutPlanEditScreen({super.key, required this.planId});
+
+  @override
+  State<WorkoutPlanEditScreen> createState() => _WorkoutPlanEditScreenState();
+}
+
+class _WorkoutPlanEditScreenState extends State<WorkoutPlanEditScreen> {
+  WorkoutPlan? _plan;
+  TextEditingController? _nameController;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final plans = await WorkoutPlanService.getAll();
+    final plan = plans.firstWhere((p) => p.id == widget.planId);
+    setState(() {
+      _plan = plan;
+      _nameController = TextEditingController(text: plan.name);
+    });
+  }
+
+  Future<void> _save() async {
+    if (_plan == null) return;
+    _plan!.name = _nameController!.text.trim();
+    await WorkoutPlanService.updatePlan(_plan!);
+  }
+
+  void _reorder(int oldIndex, int newIndex) {
+    setState(() {
+      if (newIndex > oldIndex) newIndex--;
+      final item = _plan!.exercises.removeAt(oldIndex);
+      _plan!.exercises.insert(newIndex, item);
+    });
+    _save();
+  }
+
+  Future<void> _confirmRemoveExercise(int index) async {
+    final exercise = _plan!.exercises[index];
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF17171F),
+        title: const Text('Übung entfernen?',
+            style: TextStyle(color: Colors.white)),
+        content: Text(
+          '"${exercise.label}" aus diesem Plan entfernen?',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Abbrechen'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Entfernen',
+                style: TextStyle(color: Colors.redAccent)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      setState(() => _plan!.exercises.removeAt(index));
+      _save();
+    }
+  }
+
+  Future<void> _deletePlan() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF17171F),
+        title: const Text('Plan löschen?',
+            style: TextStyle(color: Colors.white)),
+        content: const Text('Das kann nicht rückgängig gemacht werden.',
+            style: TextStyle(color: Colors.white70)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Abbrechen'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Löschen',
+                style: TextStyle(color: Colors.redAccent)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await WorkoutPlanService.deletePlan(widget.planId);
+      if (mounted) Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _openAddExercisesDialog() async {
+    final selected = <Exercise>{};
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: const Color(0xFF17171F),
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+          title: const Text('Übungen hinzufügen',
+              style: TextStyle(color: Colors.white, fontSize: 16)),
+          contentPadding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: Exercise.values.length,
+              itemBuilder: (context, index) {
+                final exercise = Exercise.values[index];
+                final isChecked = selected.contains(exercise);
+                return CheckboxListTile(
+                  value: isChecked,
+                  dense: true,
+                  activeColor: const Color(0xFF8E2DE2),
+                  onChanged: (checked) {
+                    setDialogState(() {
+                      if (checked == true) {
+                        selected.add(exercise);
+                      } else {
+                        selected.remove(exercise);
+                      }
+                    });
+                  },
+                  title: Text(exercise.label,
+                      style: const TextStyle(color: Colors.white)),
+                  subtitle: Wrap(
+                    spacing: 4,
+                    runSpacing: 2,
+                    children: exercise.muscleGroups
+                        .map((g) => Text(
+                              g.label,
+                              style: const TextStyle(
+                                  color: Colors.white38, fontSize: 10),
+                            ))
+                        .toList(),
+                  ),
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text('Hinzufügen (${selected.length})'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed == true && selected.isNotEmpty) {
+      setState(() => _plan!.exercises.addAll(selected));
+      await _save();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_plan == null || _nameController == null) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF0D0D12),
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0D0D12),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        title: const Text('Plan bearbeiten'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            onPressed: _openAddExercisesDialog,
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+            onPressed: _deletePlan,
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: TextField(
+                controller: _nameController,
+                onChanged: (_) => _save(),
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold),
+                decoration: const InputDecoration(labelText: 'Plan-Name'),
+              ),
+            ),
+            Expanded(
+              child: _plan!.exercises.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'Noch keine Übungen.\nMit dem + oben rechts hinzufügen.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white54),
+                      ),
+                    )
+                  : ReorderableListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      itemCount: _plan!.exercises.length,
+                      onReorder: _reorder,
+                      itemBuilder: (context, index) {
+                        final exercise = _plan!.exercises[index];
+                        return Container(
+                          key: ValueKey('${exercise.name}_$index'),
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF17171F),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: Colors.white12),
+                          ),
+                          child: Row(
+                            children: [
+                              Text(
+                                '${index + 1}',
+                                style: const TextStyle(
+                                    color: Colors.white38,
+                                    fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      exercise.label,
+                                      style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w600),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Wrap(
+                                      spacing: 5,
+                                      runSpacing: 4,
+                                      children: exercise.muscleGroups
+                                          .map((g) => Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 7,
+                                                        vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white10,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          999),
+                                                ),
+                                                child: Text(
+                                                  g.label,
+                                                  style: const TextStyle(
+                                                      color: Colors.white54,
+                                                      fontSize: 9.5),
+                                                ),
+                                              ))
+                                          .toList(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.close,
+                                    color: Colors.white38, size: 20),
+                                onPressed: () => _confirmRemoveExercise(index),
+                              ),
+                              const Icon(Icons.drag_handle,
+                                  color: Colors.white24),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

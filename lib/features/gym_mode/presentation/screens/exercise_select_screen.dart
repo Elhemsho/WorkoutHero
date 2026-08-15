@@ -1,0 +1,522 @@
+import 'package:flutter/material.dart';
+import '../../domain/exercise.dart';
+import '../../domain/workout_plan.dart';
+import '../../domain/recent_exercises.dart';
+import 'set_config_screen.dart';
+import 'highscore_screen.dart';
+
+IconData _equipmentIcon(EquipmentType type) {
+  switch (type) {
+    case EquipmentType.bodyweight:
+      return Icons.accessibility_new;
+    case EquipmentType.freeWeight:
+      return Icons.fitness_center;
+    case EquipmentType.machine:
+      return Icons.build;
+  }
+}
+
+class ExerciseSelectScreen extends StatefulWidget {
+  const ExerciseSelectScreen({super.key});
+
+  @override
+  State<ExerciseSelectScreen> createState() => _ExerciseSelectScreenState();
+}
+
+class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
+  MuscleGroup? _muscleFilter;
+  EquipmentType? _equipmentFilter;
+  List<Exercise> _recent = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecent();
+  }
+
+  Future<void> _loadRecent() async {
+    final recent = await RecentExercisesService.getRecent();
+    if (mounted) setState(() => _recent = recent);
+  }
+
+  int get _activeFilterCount =>
+      (_muscleFilter != null ? 1 : 0) + (_equipmentFilter != null ? 1 : 0);
+
+  Future<void> _openFilterSheet() async {
+    MuscleGroup? tempMuscle = _muscleFilter;
+    EquipmentType? tempEquipment = _equipmentFilter;
+    final bottomSafe = MediaQuery.of(context).viewPadding.bottom;
+    final maxHeight = MediaQuery.of(context).size.height * 0.85;
+
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF17171F),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Container(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Text(
+                            'Filter',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold),
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: () {
+                              setSheetState(() {
+                                tempMuscle = null;
+                                tempEquipment = null;
+                              });
+                            },
+                            child: const Text('Zurücksetzen'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      const Text('MUSKELGRUPPE',
+                          style: TextStyle(
+                              color: Colors.white38,
+                              fontSize: 11,
+                              letterSpacing: 1,
+                              fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: MuscleGroup.values.map((g) {
+                          final active = tempMuscle == g;
+                          return _SheetChip(
+                            label: g.label,
+                            active: active,
+                            onTap: () => setSheetState(
+                                () => tempMuscle = active ? null : g),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 20),
+                      const Text('ÜBUNGSART',
+                          style: TextStyle(
+                              color: Colors.white38,
+                              fontSize: 11,
+                              letterSpacing: 1,
+                              fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: EquipmentType.values.map((e) {
+                          final active = tempEquipment == e;
+                          final label = switch (e) {
+                            EquipmentType.bodyweight => 'Körpergewicht',
+                            EquipmentType.freeWeight => 'Freihantel',
+                            EquipmentType.machine => 'Gerät',
+                          };
+                          return _SheetChip(
+                            label: label,
+                            active: active,
+                            onTap: () => setSheetState(
+                                () => tempEquipment = active ? null : e),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              // Butto
+                SafeArea(
+  top: false,
+  child: Padding(
+    padding: EdgeInsets.fromLTRB(20, 0, 20, bottomSafe + 30), // war +20
+    child: SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: ElevatedButton(
+        onPressed: () {
+          setState(() {
+            _muscleFilter = tempMuscle;
+            _equipmentFilter = tempEquipment;
+          });
+          Navigator.pop(ctx);
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF8E2DE2),
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: const Text('Anwenden',
+            style: TextStyle(fontWeight: FontWeight.bold)),
+      ),
+    ),
+  ),
+),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = Exercise.values
+        .where((e) =>
+            (_muscleFilter == null || e.muscleGroups.contains(_muscleFilter)) &&
+            (_equipmentFilter == null || e.equipmentType == _equipmentFilter))
+        .toList();
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0D0D12),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        title: const Text('Übungen'),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Material(
+                      color: const Color(0xFF17171F),
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: _openFilterSheet,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.white12),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.tune,
+                                  color: Colors.white70, size: 18),
+                              const SizedBox(width: 10),
+                              Text(
+                                _activeFilterCount == 0
+                                    ? 'Alle Übungen'
+                                    : '$_activeFilterCount Filter aktiv',
+                                style: const TextStyle(
+                                    color: Colors.white70, fontSize: 13),
+                              ),
+                              const Spacer(),
+                              if (_activeFilterCount > 0)
+                                GestureDetector(
+                                  onTap: () => setState(() {
+                                    _muscleFilter = null;
+                                    _equipmentFilter = null;
+                                  }),
+                                  child: const Icon(Icons.close,
+                                      color: Colors.white38, size: 18),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                itemCount: filtered.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final exercise = filtered[index];
+                  return _ExerciseCard(exercise: exercise);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetChip extends StatelessWidget {
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _SheetChip(
+      {required this.label, required this.active, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: active ? const Color(0xFF8E2DE2) : const Color(0xFF0D0D12),
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+                color: active ? Colors.transparent : Colors.white12),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: active ? Colors.white : Colors.white70,
+              fontWeight: FontWeight.w600,
+              fontSize: 12.5,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ExerciseCard extends StatelessWidget {
+  final Exercise exercise;
+
+  const _ExerciseCard({required this.exercise});
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = exercise.isAvailable;
+
+    return Material(
+      color: const Color(0xFF17171F),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: enabled
+            ? () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => SetConfigScreen(exercise: exercise),
+                  ),
+                );
+              }
+            : null,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 82),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF8E2DE2).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(
+                  _equipmentIcon(exercise.equipmentType),
+                  color: const Color(0xFF8E2DE2),
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      exercise.label,
+                      style: TextStyle(
+                        color: enabled ? Colors.white : Colors.white38,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 5,
+                      runSpacing: 4,
+                      children: exercise.muscleGroups
+                          .map((g) => Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.white10,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  g.label,
+                                  style: const TextStyle(
+                                      color: Colors.white54, fontSize: 9.5),
+                                ),
+                              ))
+                          .toList(),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.white12),
+                    ),
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(Icons.emoji_events,
+                          color: Colors.amber, size: 18),
+                      onPressed: enabled
+                          ? () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      HighscoreScreen(exercise: exercise),
+                                ),
+                              );
+                            }
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.white12),
+                    ),
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(Icons.add,
+                          color: Colors.white70, size: 18),
+                      onPressed: () => _addToPlan(context, exercise),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 6),
+              const Icon(Icons.chevron_right, color: Colors.white24, size: 22),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _addToPlan(BuildContext context, Exercise exercise) async {
+  final plans = await WorkoutPlanService.getAll();
+  if (!context.mounted) return;
+
+  if (plans.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Erstell zuerst einen Trainingsplan.')),
+    );
+    return;
+  }
+
+  final selected = await showDialog<WorkoutPlan>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: const Color(0xFF17171F),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+      contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      title: Text('${exercise.label} hinzufügen zu…',
+          style: const TextStyle(color: Colors.white, fontSize: 16)),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < plans.length; i++) ...[
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(plans[i].name,
+                    style: const TextStyle(color: Colors.white)),
+                subtitle: Text('${plans[i].exercises.length} Übungen',
+                    style:
+                        const TextStyle(color: Colors.white38, fontSize: 12)),
+                onTap: () => Navigator.pop(ctx, plans[i]),
+              ),
+              if (i < plans.length - 1)
+                const Divider(color: Colors.white12, height: 1),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Abbrechen'),
+        ),
+      ],
+    ),
+  );
+
+  if (selected == null || !context.mounted) return;
+
+  final alreadyInPlan = selected.exercises.contains(exercise);
+  if (alreadyInPlan) {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF17171F),
+        title: const Text('Nochmal hinzufügen?',
+            style: TextStyle(color: Colors.white)),
+        content: Text(
+          '"${exercise.label}" ist bereits in "${selected.name}". Trotzdem nochmal hinzufügen?',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Abbrechen'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hinzufügen'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+  }
+
+  if (!context.mounted) return;
+  await WorkoutPlanService.addExerciseToPlan(selected.id, exercise);
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Zu "${selected.name}" hinzugefügt')),
+    );
+  }
+}
