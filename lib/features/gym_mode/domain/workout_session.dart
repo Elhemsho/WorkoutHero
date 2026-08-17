@@ -6,18 +6,21 @@ class WorkoutSession {
   int currentIndex;
   Map<Exercise, List<SetResult>> results;
   Map<Exercise, int> targetReps;
-  String? planId;   // NEU
-  String? planName; // NEU: Snapshot, falls Plan später gelöscht wird
+  Map<Exercise, int> earnedXp; // NEU
+  String? planId;
+  String? planName;
 
   WorkoutSession({
     required this.exercises,
     this.currentIndex = 0,
     Map<Exercise, List<SetResult>>? results,
     Map<Exercise, int>? targetReps,
+    Map<Exercise, int>? earnedXp,
     this.planId,
     this.planName,
   })  : results = results ?? {},
-        targetReps = targetReps ?? {};
+        targetReps = targetReps ?? {},
+        earnedXp = earnedXp ?? {};
 
   Exercise get current => exercises[currentIndex];
   bool get hasNext => currentIndex < exercises.length - 1;
@@ -28,6 +31,7 @@ class WorkoutSession {
         currentIndex: currentIndex + 1,
         results: results,
         targetReps: targetReps,
+        earnedXp: earnedXp,
         planId: planId,
         planName: planName,
       );

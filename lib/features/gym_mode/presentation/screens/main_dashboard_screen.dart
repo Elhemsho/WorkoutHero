@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../domain/workout_plan.dart';
 import 'plan_progress_screen.dart';
 import '../../domain/workout_session.dart';
+import '../../domain/workout_history.dart';
+import '../../domain/xp_service.dart';
 
 class MainDashboardScreen extends StatefulWidget {
   const MainDashboardScreen({super.key});
@@ -20,15 +22,50 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
     _load();
   }
 
-  Future<void> _load() async {
-    final plans = await WorkoutPlanService.getAll();
-    if (mounted) {
-      setState(() {
-        _favoritePlans = plans.where((p) => p.isFavorite).toList();
-        _loaded = true;
-      });
-    }
+  List<WorkoutHistoryEntry> _weekEntries = [];
+int _streak = 0;
+int _totalXp = 0;
+
+DateTime _mondayOf(DateTime d) =>
+    DateTime(d.year, d.month, d.day).subtract(Duration(days: d.weekday - 1));
+
+Future<void> _load() async {
+  final plans = await WorkoutPlanService.getAll();
+  final history = await WorkoutHistoryService.getAll();
+  final planHistory = history.where((e) => e.planId != null).toList();
+
+  final monday = _mondayOf(DateTime.now());
+  final sunday = monday.add(const Duration(days: 7));
+  final weekEntries = planHistory
+      .where((e) => !e.date.isBefore(monday) && e.date.isBefore(sunday))
+      .toList();
+
+  var week = weekEntries.isNotEmpty
+      ? monday
+      : monday.subtract(const Duration(days: 7));
+  var streak = 0;
+  while (true) {
+    final weekEnd = week.add(const Duration(days: 7));
+    final has = planHistory
+        .any((e) => !e.date.isBefore(week) && e.date.isBefore(weekEnd));
+    if (!has) break;
+    streak++;
+    week = week.subtract(const Duration(days: 7));
+    if (streak > 104) break;
   }
+
+  final xp = await XpService.getTotalXp();
+
+  if (mounted) {
+    setState(() {
+      _favoritePlans = plans.where((p) => p.isFavorite).toList();
+      _weekEntries = weekEntries;
+      _streak = streak;
+      _totalXp = xp;
+      _loaded = true;
+    });
+  }
+}
 
   void _startPlan(WorkoutPlan plan) {
   final available = plan.exercises.where((e) => e.isAvailable).toList();
@@ -84,6 +121,74 @@ const Text(
   style: TextStyle(color: Colors.white54, fontSize: 13),
 ),
               const SizedBox(height: 24),
+              if (_loaded) ...[
+  Row(
+    children: [
+      Expanded(
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF17171F),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.bolt, color: Colors.cyanAccent, size: 20),
+                  Text(' ${XpService.levelInfoFor(_totalXp)}',
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text('Level',
+                  style: TextStyle(color: Colors.white38, fontSize: 11)),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF17171F),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.local_fire_department,
+                      color: Colors.orange, size: 20),
+                  Text(' $_streak',
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text('Wochen-Streak',
+                  style: TextStyle(color: Colors.white38, fontSize: 11)),
+            ],
+          ),
+        ),
+      ),
+      
+      
+    ],
+  ),
+  
+  const SizedBox(height: 24),
+],
               const Text(
                 'FAVORITEN',
                 style: TextStyle(

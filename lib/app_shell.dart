@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'features/gym_mode/presentation/screens/shop_screen.dart';
+import 'features/gym_mode/presentation/screens/quests_screen.dart';
 import 'features/gym_mode/presentation/screens/workout_plans_screen.dart';
 import 'features/gym_mode/presentation/screens/main_dashboard_screen.dart';
 import 'features/gym_mode/presentation/screens/exercise_select_screen.dart';
@@ -17,7 +17,7 @@ class _AppShellState extends State<AppShell> {
   int _currentIndex = 2;
 
   final _pages = const [
-    ShopScreen(),
+    QuestsScreen(),
     WorkoutPlansScreen(),
     MainDashboardScreen(),
     ExerciseSelectScreen(),
@@ -48,15 +48,17 @@ class _AppShellState extends State<AppShell> {
         children: _pages,
       ),
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: _onNavTap,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: const Color(0xFF17171F),
-        selectedItemColor: const Color(0xFF8E2DE2),
-        unselectedItemColor: Colors.white38,
-        items: const [
+  currentIndex: _currentIndex,
+  onTap: _onNavTap,
+  type: BottomNavigationBarType.fixed,
+  backgroundColor: const Color(0xFF17171F),
+  selectedItemColor: const Color(0xFF8E2DE2),
+  unselectedItemColor: Colors.white38,
+  selectedFontSize: 12, // NEU
+  unselectedFontSize: 12, // NEU
+  items: const [
           BottomNavigationBarItem(
-              icon: Icon(Icons.storefront), label: 'Shop'),
+              icon: Icon(Icons.emoji_events_outlined), label: 'Quests'),
           BottomNavigationBarItem(
               icon: Icon(Icons.list_alt), label: 'Pläne'),
           BottomNavigationBarItem(

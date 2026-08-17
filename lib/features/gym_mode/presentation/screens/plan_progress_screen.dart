@@ -10,44 +10,52 @@ class PlanProgressScreen extends StatelessWidget {
   const PlanProgressScreen({super.key, required this.session});
 
   Future<void> _confirmFinish(BuildContext context) async {
-    final missing = session.exercises
-        .where((e) => !session.results.containsKey(e))
-        .toList();
+  final missing = session.exercises
+      .where((e) => !session.results.containsKey(e))
+      .toList();
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF17171F),
-        title: const Text('Training wirklich beenden?',
-            style: TextStyle(color: Colors.white)),
-        content: Text(
-          missing.isEmpty
-              ? 'Du hast alle Übungen dieses Plans gemacht.'
-              : 'Noch offen: ${missing.map((e) => e.label).join(", ")}',
-          style: const TextStyle(color: Colors.white70),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Abbrechen'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Beenden',
-                style: TextStyle(color: Colors.redAccent)),
-          ),
-        ],
+  if (missing.isEmpty) {
+    // NEU: alles geschafft -> direkt weiter, keine Rückfrage nötig
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => PlanSummaryScreen.live(session: session),
       ),
     );
-
-    if (confirmed == true && context.mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => PlanSummaryScreen.live(session: session),
-        ),
-      );
-    }
+    return;
   }
+
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: const Color(0xFF17171F),
+      title: const Text('Training wirklich beenden?',
+          style: TextStyle(color: Colors.white)),
+      content: Text(
+        'Noch offen: ${missing.map((e) => e.label).join(", ")}',
+        style: const TextStyle(color: Colors.white70),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Abbrechen'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Beenden',
+              style: TextStyle(color: Colors.redAccent)),
+        ),
+      ],
+    ),
+  );
+
+  if (confirmed == true && context.mounted) {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => PlanSummaryScreen.live(session: session),
+      ),
+    );
+  }
+}
 
   @override
   Widget build(BuildContext context) {

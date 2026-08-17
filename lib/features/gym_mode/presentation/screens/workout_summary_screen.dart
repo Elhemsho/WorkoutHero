@@ -6,7 +6,10 @@ import '../../domain/highscore.dart';
 import '../../domain/workout_session.dart';
 import '../../domain/workout_history.dart';
 import '../../domain/exercise_tracking_config.dart';
+import '../../domain/xp_service.dart';
+import '../../domain/level_up_notifier.dart';
 import 'plan_progress_screen.dart';
+import 'plan_summary_screen.dart';
 
 class WorkoutSummaryScreen extends StatefulWidget {
   final WorkoutConfig config;
@@ -29,12 +32,15 @@ class WorkoutSummaryScreen extends StatefulWidget {
 class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
   bool _checkedHighscore = false;
   bool _isNewRecord = false;
+  int _earnedXp = 0;
+  bool _xpAwarded = false;
 
   @override
   void initState() {
     super.initState();
     _checkHighscore();
     _saveHistoryIfStandalone();
+    _awardXp();
   }
 
   Future<void> _saveHistoryIfStandalone() async {
@@ -44,6 +50,25 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
       results: {widget.config.exercise: widget.completedSets},
       targetReps: {widget.config.exercise: widget.config.targetReps},
     ));
+  }
+
+  Future<void> _awardXp() async {
+    final totalReps = widget.completedSets
+        .fold<int>(0, (sum, s) => sum + s.leftReps + s.rightReps);
+    final xp = 10 + (totalReps ~/ 2);
+
+    final result = await XpService.addXp(xp);
+    widget.session?.earnedXp[widget.config.exercise] = xp;
+
+    if (mounted) {
+      setState(() {
+        _earnedXp = xp;
+        _xpAwarded = true;
+      });
+    }
+    if (result.leveledUp) {
+      LevelUpNotifier.trigger(result.newLevel);
+    }
   }
 
   Future<void> _checkHighscore() async {
@@ -92,7 +117,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
       sets: widget.completedSets,
     );
 
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: const Color(0xFF0D0D12),
       body: SafeArea(
         child: Padding(
@@ -123,6 +148,32 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                         style:
                             const TextStyle(color: Colors.white54, fontSize: 13),
                       ),
+                      if (_xpAwarded) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF17171F),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                                color: Colors.cyanAccent.withValues(alpha: 0.4)),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.bolt,
+                                  color: Colors.cyanAccent, size: 18),
+                              const SizedBox(width: 6),
+                              Text('+$_earnedXp XP für diese Übung',
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13)),
+                            ],
+                          ),
+                        ),
+                      ],
                       if (_checkedHighscore && _isNewRecord) ...[
                         const SizedBox(height: 14),
                         Container(
@@ -263,32 +314,37 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
               ),
               const SizedBox(height: 16),
               if (widget.session != null) ...[
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              PlanProgressScreen(session: widget.session!),
+                Builder(builder: (context) {
+                  final isLastInPlan = widget.session!.results.keys.length ==
+                      widget.session!.exercises.length;
+                  return SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (_) => isLastInPlan
+                                ? PlanSummaryScreen.live(session: widget.session!)
+                                : PlanProgressScreen(session: widget.session!),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF8E2DE2),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
                         ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF8E2DE2),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        isLastInPlan ? 'Training beenden' : 'Weiter zum Trainingsplan',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16),
                       ),
                     ),
-                    child: const Text(
-                      'Weiter zum Trainingsplan',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
-                  ),
-                ),
+                  );
+                }),
               ] else
                 SizedBox(
                   width: double.infinity,
@@ -313,6 +369,58 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
           ),
         ),
       ),
+    );
+
+    if (widget.session == null) return scaffold;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+
+        final allDone = widget.session!.exercises
+            .every((e) => widget.session!.results.containsKey(e));
+        if (allDone) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => PlanSummaryScreen.live(session: widget.session!),
+            ),
+          );
+          return;
+        }
+
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: const Color(0xFF17171F),
+            title: const Text('Training beenden?',
+                style: TextStyle(color: Colors.white)),
+            content: const Text(
+              'Willst du wirklich das Training beenden?',
+              style: TextStyle(color: Colors.white70),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Abbrechen'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Beenden',
+                    style: TextStyle(color: Colors.redAccent)),
+              ),
+            ],
+          ),
+        );
+        if (confirmed == true && context.mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => PlanSummaryScreen.live(session: widget.session!),
+            ),
+          );
+        }
+      },
+      child: scaffold,
     );
   }
 }

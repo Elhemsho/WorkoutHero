@@ -3,6 +3,8 @@ import '../../domain/workout_session.dart';
 import '../../domain/exercise.dart';
 import '../../domain/set_result.dart';
 import '../../domain/workout_history.dart';
+import '../../domain/xp_service.dart';
+import '../../domain/level_up_notifier.dart';
 
 enum _ExStatus { done, partial, notDone }
 
@@ -10,7 +12,9 @@ class PlanSummaryScreen extends StatefulWidget {
   final List<Exercise> exercises;
   final Map<Exercise, List<SetResult>> results;
   final Map<Exercise, int> targetReps;
+  final Map<Exercise, int> earnedXp;
   final bool saveToHistory;
+  final bool showXpSummary;
   final String? planId;
   final String? planName;
 
@@ -18,7 +22,9 @@ class PlanSummaryScreen extends StatefulWidget {
     required this.exercises,
     required this.results,
     required this.targetReps,
+    required this.earnedXp,
     required this.saveToHistory,
+    required this.showXpSummary,
     this.planId,
     this.planName,
   });
@@ -28,7 +34,9 @@ class PlanSummaryScreen extends StatefulWidget {
         exercises: session.exercises,
         results: session.results,
         targetReps: session.targetReps,
+        earnedXp: session.earnedXp,
         saveToHistory: true,
+        showXpSummary: true,
         planId: session.planId,
         planName: session.planName,
       );
@@ -43,7 +51,9 @@ class PlanSummaryScreen extends StatefulWidget {
             : entry.results.keys.toList(),
         results: entry.results,
         targetReps: entry.targetReps,
+        earnedXp: const {},
         saveToHistory: false,
+        showXpSummary: false,
         planId: entry.planId,
         planName: displayName,
       );
@@ -53,10 +63,16 @@ class PlanSummaryScreen extends StatefulWidget {
 }
 
 class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
+  int _bonusXp = 0;
+  bool _bonusChecked = false;
+
   @override
   void initState() {
     super.initState();
-    if (widget.saveToHistory) _saveHistory();
+    if (widget.saveToHistory) {
+      _saveHistory();
+      _awardCompletionBonus();
+    }
   }
 
   Future<void> _saveHistory() async {
@@ -69,6 +85,24 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
       results: widget.results,
       targetReps: widget.targetReps,
     ));
+  }
+
+  Future<void> _awardCompletionBonus() async {
+    final allDone = widget.exercises
+        .every((e) => widget.results.containsKey(e));
+    if (!allDone) {
+      setState(() => _bonusChecked = true);
+      return;
+    }
+    const bonus = 25;
+    final result = await XpService.addXp(bonus);
+    if (mounted) setState(() {
+      _bonusXp = bonus;
+      _bonusChecked = true;
+    });
+    if (result.leveledUp) {
+      LevelUpNotifier.trigger(result.newLevel);
+    }
   }
 
   String _format(Duration d) {
@@ -97,15 +131,14 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
         Duration.zero,
         (sum, sets) =>
             sum + sets.fold<Duration>(Duration.zero, (d, r) => d + r.duration));
+    final totalEarnedXp =
+        widget.earnedXp.values.fold<int>(0, (sum, xp) => sum + xp) + _bonusXp;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0D0D12),
       appBar: widget.saveToHistory
           ? null
-          : AppBar(
-              backgroundColor: Colors.transparent,
-              title: Text(widget.planName ?? 'Trainingsplan'),
-            ),
+          : AppBar(backgroundColor: Colors.transparent),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -130,6 +163,42 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
                             fontSize: 20,
                             fontWeight: FontWeight.bold),
                       ),
+                      if (widget.showXpSummary && _bonusChecked && totalEarnedXp > 0) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF17171F),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                                color: Colors.cyanAccent.withValues(alpha: 0.4)),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.bolt,
+                                      color: Colors.cyanAccent, size: 18),
+                                  const SizedBox(width: 6),
+                                  Text('+$totalEarnedXp XP insgesamt',
+                                      style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14)),
+                                ],
+                              ),
+                              if (_bonusXp > 0) ...[
+                                const SizedBox(height: 4),
+                                Text('davon +$_bonusXp Bonus für kompletten Plan',
+                                    style: const TextStyle(
+                                        color: Colors.white38, fontSize: 11)),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 20),
                       Row(
                         children: [
@@ -157,6 +226,7 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
                           exercise: exercise,
                           sets: widget.results[exercise],
                           status: _statusFor(exercise),
+                          earnedXp: widget.earnedXp[exercise],
                         ),
                         const SizedBox(height: 10),
                       ],
@@ -197,9 +267,14 @@ class _ExerciseResultTile extends StatelessWidget {
   final Exercise exercise;
   final List<SetResult>? sets;
   final _ExStatus status;
+  final int? earnedXp;
 
-  const _ExerciseResultTile(
-      {required this.exercise, required this.sets, required this.status});
+  const _ExerciseResultTile({
+    required this.exercise,
+    required this.sets,
+    required this.status,
+    this.earnedXp,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -248,6 +323,12 @@ class _ExerciseResultTile extends StatelessWidget {
               ],
             ),
           ),
+          if (earnedXp != null)
+            Text('+$earnedXp XP',
+                style: const TextStyle(
+                    color: Colors.cyanAccent,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12)),
         ],
       ),
     );

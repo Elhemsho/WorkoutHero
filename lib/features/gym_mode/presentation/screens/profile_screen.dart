@@ -3,6 +3,8 @@ import 'settings_screen.dart';
 import 'plan_summary_screen.dart';
 import '../../domain/workout_history.dart';
 import '../../domain/workout_plan.dart';
+import '../../domain/exercise.dart';
+import '../../domain/xp_service.dart';
 
 enum _ChartPeriod { day, week, month }
 
@@ -18,6 +20,26 @@ class _ChartResult {
   _ChartResult(this.points, this.allLabels);
 }
 
+class _MuscleShare {
+  final MuscleGroup group;
+  final double value;
+  final double percent;
+  _MuscleShare(this.group, this.value, this.percent);
+}
+
+const _muscleColors = [
+  Color(0xFF8E2DE2),
+  Colors.cyanAccent,
+  Colors.orange,
+  Colors.pinkAccent,
+  Colors.lightGreen,
+  Colors.amber,
+  Colors.blueAccent,
+  Colors.redAccent,
+  Colors.tealAccent,
+  Colors.purpleAccent,
+];
+
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -32,10 +54,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _loaded = false;
   bool _expanded = false;
   _ChartPeriod _period = _ChartPeriod.week;
-
-  // NEU: Chart-Auswahl lebt jetzt hier, damit sie von überall auf der Seite geschlossen werden kann
-  int? _selectedChartIndex;
-  bool _suppressNextClear = false;
+  int _totalXp = 0;
 
   @override
   void initState() {
@@ -53,11 +72,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _load() async {
     final history = await WorkoutHistoryService.getAll();
     final plans = await WorkoutPlanService.getAll();
+    final xp = await XpService.getTotalXp();
     if (mounted) {
       setState(() {
         _allHistory = history;
         _planHistory = history.where((e) => e.planId != null).toList();
         _planNames = {for (final p in plans) p.id: p.name};
+        _totalXp = xp;
         _loaded = true;
       });
     }
@@ -73,6 +94,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
     final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
     return '$m:$s';
+  }
+
+  // NEU: Minuten -> Stunden -> Tage, je nachdem was passt
+  String _formatTotalDuration(Duration d) {
+    if (d.inMinutes < 60) return '${d.inMinutes} Min';
+    if (d.inHours < 24) {
+      final h = d.inHours;
+      final m = d.inMinutes % 60;
+      return m > 0 ? '$h Std $m Min' : '$h Std';
+    }
+    final days = d.inDays;
+    final hours = d.inHours % 24;
+    return hours > 0 ? '$days Tage $hours Std' : '$days Tage';
   }
 
   DateTime _mondayOf(DateTime d) =>
@@ -161,29 +195,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return streak;
   }
 
-  // NEU: von überall auf der Seite aufrufbar
-  void _clearChartSelection() {
-    if (_suppressNextClear) {
-      _suppressNextClear = false;
-      return;
+  // NEU: Muskelgruppen-Verteilung über alle absolvierten Übungen
+  List<_MuscleShare> _muscleShares() {
+    final totals = <MuscleGroup, double>{};
+    for (final entry in _planHistory) {
+      for (final ex in entry.results.entries) {
+        final exercise = ex.key;
+        final reps = ex.value.fold<int>(0, (s, r) => s + r.leftReps + r.rightReps);
+        if (reps == 0 || exercise.muscleGroups.isEmpty) continue;
+        final share = reps / exercise.muscleGroups.length;
+        for (final group in exercise.muscleGroups) {
+          totals[group] = (totals[group] ?? 0) + share;
+        }
+      }
     }
-    if (_selectedChartIndex != null) {
-      setState(() => _selectedChartIndex = null);
-    }
-  }
-
-  void _selectChartIndex(int index) {
-    setState(() {
-      _selectedChartIndex = index;
-      _suppressNextClear = true; // verhindert, dass der gleiche Tap es sofort wieder schließt
-    });
+    final sum = totals.values.fold<double>(0, (a, b) => a + b);
+    if (sum == 0) return [];
+    final result = totals.entries
+        .map((e) => _MuscleShare(e.key, e.value, e.value / sum * 100))
+        .toList();
+    result.sort((a, b) => b.value.compareTo(a.value));
+    return result;
   }
 
   @override
   Widget build(BuildContext context) {
     final totalWorkouts = _planHistory.length;
     final totalReps = _planHistory.fold<int>(0, (sum, e) => sum + e.totalReps);
+    final totalDuration = _planHistory.fold<Duration>(
+        Duration.zero, (sum, e) => sum + e.totalDuration);
     final streak = _weekStreak();
+    final levelInfo = XpService.levelInfoFor(_totalXp);
+    final muscleShares = _muscleShares();
 
     return Scaffold(
       backgroundColor: const Color(0xFF0D0D12),
@@ -202,189 +245,223 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
       body: SafeArea(
-        // NEU: Tap irgendwo auf der Seite schließt den Chart-Tooltip
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTap: _clearChartSelection,
-          child: !_loaded
-              ? const Center(child: CircularProgressIndicator())
-              : ListView(
-                  padding: const EdgeInsets.all(24),
-                  children: [
-                    const SizedBox(height: 12),
-                    Center(
-                      child: Container(
-                        width: 88,
-                        height: 88,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: const LinearGradient(
-                            colors: [Colors.cyanAccent, Color(0xFF8E2DE2)],
+        child: !_loaded
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.all(24),
+                children: [
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(
+                          colors: [Colors.cyanAccent, Color(0xFF8E2DE2)],
+                        ),
+                      ),
+                      child: const Icon(Icons.person,
+                          color: Colors.white, size: 44),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Center(
+                    child: Column(
+                      children: [
+                        Text('Level ${levelInfo.level}',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18)),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: 160,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(999),
+                            child: LinearProgressIndicator(
+                              value: levelInfo.xpIntoLevel /
+                                  levelInfo.xpNeededForLevel,
+                              minHeight: 6,
+                              backgroundColor: Colors.white10,
+                              valueColor: const AlwaysStoppedAnimation(
+                                  Color(0xFF8E2DE2)),
+                            ),
                           ),
                         ),
-                        child: const Icon(Icons.person,
-                            color: Colors.white, size: 44),
-                      ),
+                        const SizedBox(height: 4),
+                        Text(
+                            '${levelInfo.xpIntoLevel} / ${levelInfo.xpNeededForLevel} XP',
+                            style: const TextStyle(
+                                color: Colors.white38, fontSize: 10)),
+                      ],
                     ),
-                    const SizedBox(height: 14),
-                    const Center(
-                      child: Text('Level 1',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18)),
-                    ),
-                    const SizedBox(height: 28),
-                    Row(
-                      children: [
-                        Expanded(
-                            child: _StatPlaceholder(
-                                label: 'TRAININGS', value: '$totalWorkouts')),
-                        const SizedBox(width: 12),
-                        Expanded(
-                            child: _StatPlaceholder(
-                                label: 'REPS GESAMT', value: '$totalReps')),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF17171F),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: Colors.white12),
-                            ),
-                            child: Column(
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                          child: _StatPlaceholder(
+                              label: 'TRAININGS', value: '$totalWorkouts')),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: _StatPlaceholder(
+                              label: 'REPS GESAMT', value: '$totalReps')),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: _StatPlaceholder(
+                              label: 'ZEIT',
+                              value: _formatTotalDuration(totalDuration))),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: 110,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF17171F),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: Colors.white12),
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(Icons.local_fire_department,
-                                        color: Colors.orange, size: 20),
-                                    Text(' $streak',
-                                        style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.bold)),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                const Text('WOCHEN-STREAK',
-                                    style: TextStyle(
-                                        color: Colors.white38,
-                                        fontSize: 9,
-                                        letterSpacing: 1)),
+                                const Icon(Icons.local_fire_department,
+                                    color: Colors.orange, size: 18),
+                                Text(' $streak',
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold)),
                               ],
                             ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 28),
-                    const Text('AKTIVITÄT',
-                        style: TextStyle(
-                            color: Colors.white38,
-                            fontSize: 11,
-                            letterSpacing: 1,
-                            fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 10),
-                    _ActivityChart(
-                      data: _chartData(),
-                      period: _period,
-                      selectedIndex: _selectedChartIndex,
-                      onSelect: _selectChartIndex,
-                      onPeriodChanged: (p) => setState(() {
-                        _period = p;
-                        _selectedChartIndex = null;
-                      }),
-                    ),
-                    const SizedBox(height: 28),
-                    Row(
-                      children: [
-                        const Text('LETZTE WORKOUTS',
-                            style: TextStyle(
-                                color: Colors.white38,
-                                fontSize: 11,
-                                letterSpacing: 1,
-                                fontWeight: FontWeight.bold)),
-                        const Spacer(),
-                        if (_planHistory.length > 1)
-                          IconButton(
-                            icon: AnimatedRotation(
-                              turns: _expanded ? 0.5 : 0,
-                              duration: const Duration(milliseconds: 200),
-                              child: const Icon(Icons.keyboard_arrow_down,
-                                  color: Colors.white54),
-                            ),
-                            onPressed: () =>
-                                setState(() => _expanded = !_expanded),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    if (_planHistory.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 20),
-                        child: Text('Noch keine Trainingspläne absolviert.',
-                            style: TextStyle(color: Colors.white38, fontSize: 13)),
-                      )
-                    else if (!_expanded)
-                      _HistoryCard(
-                        entry: _planHistory.first,
-                        title: _displayName(_planHistory.first),
-                        dateLabel: _formatDate(_planHistory.first.date),
-                        durationLabel:
-                            _formatDuration(_planHistory.first.totalDuration),
-                        onTap: () => _openEntry(_planHistory.first),
-                      )
-                    else
-                      Container(
-                        height: 4 * 76,
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF17171F), // NEU: gleiche Farbe wie Aktivität-Box
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white12), // NEU: gleicher Rahmen wie Aktivität-Box
-                        ),
-                        child: ListView.separated(
-                          itemCount: _planHistory.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 10),
-                          itemBuilder: (context, i) {
-                            final entry = _planHistory[i];
-                            return _HistoryCard(
-                              entry: entry,
-                              title: _displayName(entry),
-                              dateLabel: _formatDate(entry.date),
-                              durationLabel:
-                                  _formatDuration(entry.totalDuration),
-                              onTap: () => _openEntry(entry),
-                            );
-                          },
+                            const SizedBox(height: 4),
+                            const Text('STREAK',
+                                style: TextStyle(
+                                    color: Colors.white38,
+                                    fontSize: 9,
+                                    letterSpacing: 1)),
+                          ],
                         ),
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  const Text('AKTIVITÄT',
+                      style: TextStyle(
+                          color: Colors.white38,
+                          fontSize: 11,
+                          letterSpacing: 1,
+                          fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 10),
+                  _ActivityChart(
+                    data: _chartData(),
+                    period: _period,
+                    onPeriodChanged: (p) => setState(() => _period = p),
+                  ),
+                  if (muscleShares.isNotEmpty) ...[
                     const SizedBox(height: 28),
-                    const Text('BADGES',
+                    const Text('MUSKELGRUPPEN',
                         style: TextStyle(
                             color: Colors.white38,
                             fontSize: 11,
                             letterSpacing: 1,
                             fontWeight: FontWeight.bold)),
                     const SizedBox(height: 10),
+                    _MuscleChart(shares: muscleShares),
+                  ],
+                  const SizedBox(height: 28),
+                  Row(
+                    children: [
+                      const Text('LETZTE WORKOUTS',
+                          style: TextStyle(
+                              color: Colors.white38,
+                              fontSize: 11,
+                              letterSpacing: 1,
+                              fontWeight: FontWeight.bold)),
+                      const Spacer(),
+                      if (_planHistory.length > 1)
+                        IconButton(
+                          icon: AnimatedRotation(
+                            turns: _expanded ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 200),
+                            child: const Icon(Icons.keyboard_arrow_down,
+                                color: Colors.white54),
+                          ),
+                          onPressed: () =>
+                              setState(() => _expanded = !_expanded),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  if (_planHistory.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Text('Noch keine Trainingspläne absolviert.',
+                          style: TextStyle(color: Colors.white38, fontSize: 13)),
+                    )
+                  else if (!_expanded)
+                    _HistoryCard(
+                      entry: _planHistory.first,
+                      title: _displayName(_planHistory.first),
+                      dateLabel: _formatDate(_planHistory.first.date),
+                      durationLabel:
+                          _formatDuration(_planHistory.first.totalDuration),
+                      onTap: () => _openEntry(_planHistory.first),
+                    )
+                  else
                     Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
+                      height: 4 * 76,
+                      padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: const Color(0xFF17171F),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: Colors.white12),
                       ),
-                      child: const Text(
-                        'Bald verfügbar.',
-                        style: TextStyle(color: Colors.white38, fontSize: 13),
+                      child: ListView.separated(
+                        itemCount: _planHistory.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (context, i) {
+                          final entry = _planHistory[i];
+                          return _HistoryCard(
+                            entry: entry,
+                            title: _displayName(entry),
+                            dateLabel: _formatDate(entry.date),
+                            durationLabel:
+                                _formatDuration(entry.totalDuration),
+                            onTap: () => _openEntry(entry),
+                          );
+                        },
                       ),
                     ),
-                  ],
-                ),
-        ),
+                  const SizedBox(height: 28),
+                  const Text('BADGES',
+                      style: TextStyle(
+                          color: Colors.white38,
+                          fontSize: 11,
+                          letterSpacing: 1,
+                          fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF17171F),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.white12),
+                    ),
+                    child: const Text(
+                      'Bald verfügbar.',
+                      style: TextStyle(color: Colors.white38, fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -476,7 +553,7 @@ class _StatPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
       decoration: BoxDecoration(
         color: const Color(0xFF17171F),
         borderRadius: BorderRadius.circular(14),
@@ -485,8 +562,9 @@ class _StatPlaceholder extends StatelessWidget {
       child: Column(
         children: [
           Text(value,
+              textAlign: TextAlign.center,
               style: const TextStyle(
-                  color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                  color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
           Text(label,
               style: const TextStyle(
@@ -497,21 +575,23 @@ class _StatPlaceholder extends StatelessWidget {
   }
 }
 
-// NEU: keine eigene interne Auswahl mehr, wird komplett vom Profil gesteuert
-class _ActivityChart extends StatelessWidget {
+class _ActivityChart extends StatefulWidget {
   final _ChartResult data;
   final _ChartPeriod period;
-  final int? selectedIndex;
-  final ValueChanged<int> onSelect;
   final ValueChanged<_ChartPeriod> onPeriodChanged;
 
   const _ActivityChart({
     required this.data,
     required this.period,
-    required this.selectedIndex,
-    required this.onSelect,
     required this.onPeriodChanged,
   });
+
+  @override
+  State<_ActivityChart> createState() => _ActivityChartState();
+}
+
+class _ActivityChartState extends State<_ActivityChart> {
+  int? _selected;
 
   String _labelFor(_ChartPeriod p) => switch (p) {
         _ChartPeriod.day => 'Tag',
@@ -520,173 +600,211 @@ class _ActivityChart extends StatelessWidget {
       };
 
   @override
+  void didUpdateWidget(covariant _ActivityChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.period != widget.period) _selected = null;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final points = data.points;
-    final totalSlots = data.allLabels.length;
+    final points = widget.data.points;
+    final totalSlots = widget.data.allLabels.length;
     final counts = points.map((p) => p.count).toList();
     final rawMax =
         (counts.isEmpty ? 0 : counts.reduce((a, b) => a > b ? a : b));
     final displayMax = rawMax.isOdd ? rawMax + 1 : (rawMax == 0 ? 2 : rawMax);
     final midVal = displayMax ~/ 2;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF17171F),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: _ChartPeriod.values.map((p) {
-              final active = p == period;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: GestureDetector(
-                  onTap: () => onPeriodChanged(p),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: active ? const Color(0xFF8E2DE2) : Colors.white10,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      _labelFor(p),
-                      style: TextStyle(
-                        color: active ? Colors.white : Colors.white54,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => setState(() => _selected = null),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF17171F),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: _ChartPeriod.values.map((p) {
+                final active = p == widget.period;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: GestureDetector(
+                    onTap: () => widget.onPeriodChanged(p),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color:
+                            active ? const Color(0xFF8E2DE2) : Colors.white10,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        _labelFor(p),
+                        style: TextStyle(
+                          color: active ? Colors.white : Colors.white54,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 22,
+                  height: 120,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text('$displayMax',
+                          style: const TextStyle(
+                              color: Colors.white38, fontSize: 10)),
+                      Text('$midVal',
+                          style: const TextStyle(
+                              color: Colors.white38, fontSize: 10)),
+                      const Text('0',
+                          style:
+                              TextStyle(color: Colors.white38, fontSize: 10)),
+                    ],
+                  ),
                 ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 22,
-                height: 120,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text('$displayMax',
-                        style: const TextStyle(
-                            color: Colors.white38, fontSize: 10)),
-                    Text('$midVal',
-                        style: const TextStyle(
-                            color: Colors.white38, fontSize: 10)),
-                    const Text('0',
-                        style: TextStyle(color: Colors.white38, fontSize: 10)),
-                  ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final w = constraints.maxWidth;
+                      const h = 120.0;
+                      final stepX = totalSlots > 1 ? w / (totalSlots - 1) : w;
+                      return GestureDetector(
+                        onTapDown: (details) {
+                          final index = (details.localPosition.dx / stepX)
+                              .round()
+                              .clamp(0, totalSlots - 1);
+                          if (index < points.length) {
+                            setState(() => _selected = index);
+                          }
+                        },
+                        child: SizedBox(
+                          width: w,
+                          height: h,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              CustomPaint(
+                                size: Size(w, h),
+                                painter: _LineChartPainter(
+                                  points: points,
+                                  totalSlots: totalSlots,
+                                  maxVal: displayMax,
+                                  selected: _selected,
+                                ),
+                              ),
+                              if (_selected != null &&
+                                  _selected! < points.length)
+                                _buildTooltip(w, h, stepX, displayMax),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
+              ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 14,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 30),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final w = constraints.maxWidth;
-                    const h = 120.0;
                     final stepX = totalSlots > 1 ? w / (totalSlots - 1) : w;
-                    return GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTapDown: (details) {
-                        final index = (details.localPosition.dx / stepX)
-                            .round()
-                            .clamp(0, totalSlots - 1);
-                        if (index < points.length) {
-                          onSelect(index); // fires before parent's onTap (down vs up)
-                        }
-                      },
-                      child: SizedBox(
-                        width: w,
-                        height: h,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            CustomPaint(
-                              size: Size(w, h),
-                              painter: _LineChartPainter(
-                                points: points,
-                                totalSlots: totalSlots,
-                                maxVal: displayMax,
-                                selected: selectedIndex,
-                              ),
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: List.generate(totalSlots, (i) {
+                        final x = stepX * i;
+                        if (i == 0) {
+                          return Positioned(
+                            left: -7,
+                            child: Text(
+                              widget.data.allLabels[i],
+                              style: const TextStyle(
+                                  color: Colors.white38, fontSize: 8.5),
                             ),
-                            if (selectedIndex != null &&
-                                selectedIndex! < points.length)
-                              _buildTooltip(w, h, stepX, displayMax),
-                          ],
-                        ),
-                      ),
+                          );
+                        }
+                        if (i == totalSlots - 1) {
+                          return Positioned(
+                            right: -7,
+                            child: Text(
+                              widget.data.allLabels[i],
+                              style: const TextStyle(
+                                  color: Colors.white38, fontSize: 8.5),
+                            ),
+                          );
+                        }
+                        return Positioned(
+                          left: (x - 20).clamp(0, w - 40),
+                          child: SizedBox(
+                            width: 40,
+                            child: Text(
+                              widget.data.allLabels[i],
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.visible,
+                              style: const TextStyle(
+                                  color: Colors.white38, fontSize: 8.5),
+                            ),
+                          ),
+                        );
+                      }),
                     );
                   },
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 14,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 30),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final w = constraints.maxWidth;
-                  final stepX = totalSlots > 1 ? w / (totalSlots - 1) : w;
-                  return Stack(
-                    children: List.generate(totalSlots, (i) {
-                      final x = stepX * i;
-                      return Positioned(
-                        left: (x - 16).clamp(0, w - 32),
-                        child: SizedBox(
-                          width: 32,
-                          child: Text(
-                            data.allLabels[i],
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                color: Colors.white38, fontSize: 8.5),
-                          ),
-                        ),
-                      );
-                    }),
-                  );
-                },
-              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildTooltip(double w, double h, double stepX, int maxVal) {
-    final i = selectedIndex!;
+    final i = _selected!;
     final x = stepX * i;
-    final count = data.points[i].count;
+    final count = widget.data.points[i].count;
     const topPad = 6.0, bottomPad = 6.0;
     final y = topPad + (1 - count / maxVal) * (h - topPad - bottomPad);
 
     return Positioned(
       left: (x - 30).clamp(0, w - 60),
       top: (y - 34).clamp(0.0, h),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: const Color(0xFF8E2DE2),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(
-          '$count Training${count == 1 ? '' : 's'}',
-          style: const TextStyle(
-              color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+      child: GestureDetector(
+        onTap: () {},
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0xFF8E2DE2),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            '$count Training${count == 1 ? '' : 's'}',
+            style: const TextStyle(
+                color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+          ),
         ),
       ),
     );
@@ -787,4 +905,171 @@ class _LineChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _LineChartPainter oldDelegate) =>
       oldDelegate.points != points || oldDelegate.selected != selected;
+}
+
+// NEU: Muskelgruppen-Kuchendiagramm, interaktiv
+class _MuscleChart extends StatefulWidget {
+  final List<_MuscleShare> shares;
+
+  const _MuscleChart({required this.shares});
+
+  @override
+  State<_MuscleChart> createState() => _MuscleChartState();
+}
+
+class _MuscleChartState extends State<_MuscleChart> {
+  int? _selected;
+
+  void _selectAt(Offset localPos, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final vector = localPos - center;
+    if (vector.distance > size.shortestSide / 2 + 10) return;
+    var angle = vector.direction; // -pi..pi, 0 = rechts (3 Uhr)
+    angle = (angle + 3.14159265 / 2) % (2 * 3.14159265); // 0 = oben
+    if (angle < 0) angle += 2 * 3.14159265;
+    final fraction = angle / (2 * 3.14159265);
+
+    var cumulative = 0.0;
+    for (var i = 0; i < widget.shares.length; i++) {
+      cumulative += widget.shares[i].percent / 100;
+      if (fraction <= cumulative) {
+        setState(() => _selected = _selected == i ? null : i);
+        return;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF17171F),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          GestureDetector(
+            onTapDown: (details) =>
+                _selectAt(details.localPosition, const Size(120, 120)),
+            child: CustomPaint(
+              size: const Size(120, 120),
+              painter: _PieChartPainter(
+                shares: widget.shares,
+                selected: _selected,
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < widget.shares.length; i++)
+                  GestureDetector(
+                    onTap: () => setState(
+                        () => _selected = _selected == i ? null : i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              color:
+                                  _muscleColors[i % _muscleColors.length],
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              widget.shares[i].group.label,
+                              style: TextStyle(
+                                color: _selected == i
+                                    ? Colors.white
+                                    : Colors.white70,
+                                fontWeight: _selected == i
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${widget.shares[i].percent.toStringAsFixed(0)}%',
+                            style: TextStyle(
+                              color: _selected == i
+                                  ? Colors.white
+                                  : Colors.white38,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PieChartPainter extends CustomPainter {
+  final List<_MuscleShare> shares;
+  final int? selected;
+
+  _PieChartPainter({required this.shares, this.selected});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.shortestSide / 2;
+
+    var startAngle = -3.14159265 / 2;
+    for (var i = 0; i < shares.length; i++) {
+      final sweep = (shares[i].percent / 100) * 2 * 3.14159265;
+      final isSelected = i == selected;
+      final r = isSelected ? radius + 4 : radius;
+
+      final paint = Paint()
+        ..color = _muscleColors[i % _muscleColors.length]
+        ..style = PaintingStyle.fill;
+
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: r),
+        startAngle,
+        sweep,
+        true,
+        paint,
+      );
+
+      if (isSelected) {
+        final borderPaint = Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2;
+        canvas.drawArc(
+          Rect.fromCircle(center: center, radius: r),
+          startAngle,
+          sweep,
+          true,
+          borderPaint,
+        );
+      }
+
+      startAngle += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PieChartPainter oldDelegate) =>
+      oldDelegate.shares != shares || oldDelegate.selected != selected;
 }

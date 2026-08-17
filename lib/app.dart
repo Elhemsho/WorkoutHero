@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
 import 'features/gym_mode/presentation/screens/home_screen.dart';
 import 'app_shell.dart';
+import 'core/level_up_overlay.dart'; // Import oben ergänzen
 
 class AeternaApp extends StatelessWidget {
   const AeternaApp({super.key});
@@ -13,6 +14,7 @@ class AeternaApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
       home: const AppShell(),
+      builder: (context, child) => LevelUpOverlayHost(child: child ?? const SizedBox()),
     );
   }
 }
