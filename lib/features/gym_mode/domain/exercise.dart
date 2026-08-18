@@ -13,42 +13,181 @@ enum MuscleGroup {
 
 enum EquipmentType { bodyweight, freeWeight, machine }
 
+class MuscleWeight {
+  final MuscleGroup group;
+  final double weight; // relatives Gewicht, muss pro Übung nicht auf 1.0 summieren
+  const MuscleWeight(this.group, this.weight);
+}
+
 enum Exercise {
-  bicepCurls('Bicep Curls', [MuscleGroup.biceps], EquipmentType.freeWeight),
-  tricepExtension('Tricep Extension', [MuscleGroup.triceps], EquipmentType.freeWeight),
-  pushups('Push-ups', [MuscleGroup.chest, MuscleGroup.triceps, MuscleGroup.shoulders], EquipmentType.bodyweight),
-  benchPress('Bench Press', [MuscleGroup.chest, MuscleGroup.triceps, MuscleGroup.shoulders], EquipmentType.freeWeight),
-  chestFly('Chest Fly', [MuscleGroup.chest], EquipmentType.machine),
-  pullUps('Pull-ups', [MuscleGroup.back, MuscleGroup.biceps], EquipmentType.bodyweight),
-  latPulldown('Lat Pulldown', [MuscleGroup.back, MuscleGroup.biceps], EquipmentType.machine),
-  barbellRow('Barbell Row', [MuscleGroup.back, MuscleGroup.biceps], EquipmentType.freeWeight),
-  deadlift('Deadlift', [MuscleGroup.back, MuscleGroup.backThigh, MuscleGroup.glutes], EquipmentType.freeWeight),
-  squats('Squats', [MuscleGroup.frontThigh, MuscleGroup.glutes, MuscleGroup.backThigh], EquipmentType.freeWeight),
-  legPress('Leg Press', [MuscleGroup.frontThigh, MuscleGroup.glutes], EquipmentType.machine),
-  legExtension('Leg Extension', [MuscleGroup.frontThigh], EquipmentType.machine),
-  legCurl('Leg Curl', [MuscleGroup.backThigh], EquipmentType.machine),
-  calfRaise('Calf Raise', [MuscleGroup.calves], EquipmentType.machine),
-  gluteBridge('Glute Bridge', [MuscleGroup.glutes, MuscleGroup.backThigh], EquipmentType.bodyweight),
-  shoulderPress('Shoulder Press', [MuscleGroup.shoulders], EquipmentType.freeWeight),
-  overheadPress('Overhead Press', [MuscleGroup.shoulders, MuscleGroup.triceps], EquipmentType.freeWeight),
-  dips('Dips', [MuscleGroup.triceps, MuscleGroup.chest], EquipmentType.bodyweight),
-  plank('Plank Variations', [MuscleGroup.abs], EquipmentType.bodyweight),
-  mountainClimbers('Mountain Climbers', [MuscleGroup.abs, MuscleGroup.shoulders], EquipmentType.bodyweight),
-  burpees('Burpees', [MuscleGroup.frontThigh, MuscleGroup.chest, MuscleGroup.abs], EquipmentType.bodyweight);
+  bicepCurls(
+    'Bicep Curls',
+    [MuscleWeight(MuscleGroup.biceps, 1.0)],
+    EquipmentType.freeWeight,
+  ),
+  tricepExtension(
+    'Tricep Extension',
+    [MuscleWeight(MuscleGroup.triceps, 1.0)],
+    EquipmentType.freeWeight,
+  ),
+  pushups(
+    'Push-ups',
+    [
+      MuscleWeight(MuscleGroup.chest, 0.55),
+      MuscleWeight(MuscleGroup.triceps, 0.25),
+      MuscleWeight(MuscleGroup.shoulders, 0.20),
+    ],
+    EquipmentType.bodyweight,
+  ),
+  benchPress(
+    'Bench Press',
+    [
+      MuscleWeight(MuscleGroup.chest, 0.6),
+      MuscleWeight(MuscleGroup.triceps, 0.25),
+      MuscleWeight(MuscleGroup.shoulders, 0.15),
+    ],
+    EquipmentType.freeWeight,
+  ),
+  chestFly(
+    'Chest Fly',
+    [MuscleWeight(MuscleGroup.chest, 1.0)],
+    EquipmentType.machine,
+  ),
+  pullUps(
+    'Pull-ups',
+    [
+      MuscleWeight(MuscleGroup.back, 0.7),
+      MuscleWeight(MuscleGroup.biceps, 0.3),
+    ],
+    EquipmentType.bodyweight,
+  ),
+  latPulldown(
+    'Lat Pulldown',
+    [
+      MuscleWeight(MuscleGroup.back, 0.7),
+      MuscleWeight(MuscleGroup.biceps, 0.3),
+    ],
+    EquipmentType.machine,
+  ),
+  barbellRow(
+    'Barbell Row',
+    [
+      MuscleWeight(MuscleGroup.back, 0.75),
+      MuscleWeight(MuscleGroup.biceps, 0.25),
+    ],
+    EquipmentType.freeWeight,
+  ),
+  deadlift(
+    'Deadlift',
+    [
+      MuscleWeight(MuscleGroup.back, 0.4),
+      MuscleWeight(MuscleGroup.backThigh, 0.35),
+      MuscleWeight(MuscleGroup.glutes, 0.25),
+    ],
+    EquipmentType.freeWeight,
+  ),
+  squats(
+    'Squats',
+    [
+      MuscleWeight(MuscleGroup.frontThigh, 0.5),
+      MuscleWeight(MuscleGroup.glutes, 0.3),
+      MuscleWeight(MuscleGroup.backThigh, 0.2),
+    ],
+    EquipmentType.freeWeight,
+  ),
+  legPress(
+    'Leg Press',
+    [
+      MuscleWeight(MuscleGroup.frontThigh, 0.65),
+      MuscleWeight(MuscleGroup.glutes, 0.35),
+    ],
+    EquipmentType.machine,
+  ),
+  legExtension(
+    'Leg Extension',
+    [MuscleWeight(MuscleGroup.frontThigh, 1.0)],
+    EquipmentType.machine,
+  ),
+  legCurl(
+    'Leg Curl',
+    [MuscleWeight(MuscleGroup.backThigh, 1.0)],
+    EquipmentType.machine,
+  ),
+  calfRaise(
+    'Calf Raise',
+    [MuscleWeight(MuscleGroup.calves, 1.0)],
+    EquipmentType.machine,
+  ),
+  gluteBridge(
+    'Glute Bridge',
+    [
+      MuscleWeight(MuscleGroup.glutes, 0.7),
+      MuscleWeight(MuscleGroup.backThigh, 0.3),
+    ],
+    EquipmentType.bodyweight,
+  ),
+  shoulderPress(
+    'Shoulder Press',
+    [MuscleWeight(MuscleGroup.shoulders, 1.0)],
+    EquipmentType.freeWeight,
+  ),
+  overheadPress(
+    'Overhead Press',
+    [
+      MuscleWeight(MuscleGroup.shoulders, 0.7),
+      MuscleWeight(MuscleGroup.triceps, 0.3),
+    ],
+    EquipmentType.freeWeight,
+  ),
+  dips(
+    'Dips',
+    [
+      MuscleWeight(MuscleGroup.triceps, 0.55),
+      MuscleWeight(MuscleGroup.chest, 0.45),
+    ],
+    EquipmentType.bodyweight,
+  ),
+  plank(
+    'Plank Variations',
+    [MuscleWeight(MuscleGroup.abs, 1.0)],
+    EquipmentType.bodyweight,
+  ),
+  mountainClimbers(
+    'Mountain Climbers',
+    [
+      MuscleWeight(MuscleGroup.abs, 0.65),
+      MuscleWeight(MuscleGroup.shoulders, 0.35),
+    ],
+    EquipmentType.bodyweight,
+  ),
+  burpees(
+    'Burpees',
+    [
+      MuscleWeight(MuscleGroup.frontThigh, 0.35),
+      MuscleWeight(MuscleGroup.chest, 0.35),
+      MuscleWeight(MuscleGroup.abs, 0.3),
+    ],
+    EquipmentType.bodyweight,
+  );
 
   final String label;
-  final List<MuscleGroup> muscleGroups;
+  final List<MuscleWeight> muscleWeights;
   final EquipmentType equipmentType;
 
-  const Exercise(this.label, this.muscleGroups, this.equipmentType);
+  const Exercise(this.label, this.muscleWeights, this.equipmentType);
+
+  // Rückwärtskompatibel: alte Stellen im Code, die nur die Liste der
+  // betroffenen Muskelgruppen brauchen (ohne Gewichtung), funktionieren weiter.
+  List<MuscleGroup> get muscleGroups =>
+      muscleWeights.map((w) => w.group).toList();
 
   static const _available = {
-  Exercise.bicepCurls,
-  Exercise.pushups,
-  Exercise.squats,
-};
+    Exercise.bicepCurls,
+    Exercise.pushups,
+    Exercise.squats,
+  };
 
-bool get isAvailable => _available.contains(this);
+  bool get isAvailable => _available.contains(this);
 
   String get description =>
       isAvailable ? 'Beide Arme, unabhängig gezählt' : 'Bald verfügbar';
@@ -68,4 +207,3 @@ extension MuscleGroupLabel on MuscleGroup {
         MuscleGroup.calves => 'Waden',
       };
 }
-

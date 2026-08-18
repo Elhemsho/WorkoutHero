@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../domain/workout_history.dart';
 import '../../domain/xp_service.dart';
 import '../../domain/level_up_notifier.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum _QuestPeriod { week, month }
 
@@ -96,6 +97,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
   List<WorkoutHistoryEntry> _weekEntries = [];
   List<WorkoutHistoryEntry> _monthEntries = [];
   bool _loaded = false;
+  bool _animateBars = true;
 
   @override
   void initState() {
@@ -124,6 +126,11 @@ class _QuestsScreenState extends State<QuestsScreen> {
   }
 
   Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+final alreadySeen = prefs.getBool('quests_intro_seen') ?? false;
+if (!alreadySeen) {
+  await prefs.setBool('quests_intro_seen', true);
+}
     final all = await WorkoutHistoryService.getAll();
     final planEntries = all.where((e) => e.planId != null).toList();
 
@@ -167,6 +174,7 @@ if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
         _weekEntries = weekEntries;
         _monthEntries = monthEntries;
         _loaded = true;
+        _animateBars = !alreadySeen;
       });
     }
   }
@@ -198,6 +206,7 @@ if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
                     _QuestCard(
                       quest: quest,
                       progress: quest.progressFn(_weekEntries),
+                      animate: _animateBars,
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -215,6 +224,7 @@ if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
                     _QuestCard(
                       quest: quest,
                       progress: quest.progressFn(_monthEntries),
+                      animate: _animateBars,
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -228,9 +238,13 @@ if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
 class _QuestCard extends StatefulWidget {
   final _Quest quest;
   final int progress;
+  final bool animate; // NEU
 
-  const _QuestCard({required this.quest, required this.progress});
-
+  const _QuestCard({
+    required this.quest,
+    required this.progress,
+    required this.animate, // NEU
+  });
   @override
   State<_QuestCard> createState() => _QuestCardState();
 }
@@ -324,7 +338,7 @@ class _QuestCardState extends State<_QuestCard> {
               ),
               const SizedBox(height: 12),
               TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: ratio),
+                tween: Tween(begin: widget.animate ? 0.0 : ratio, end: ratio),
                 duration: const Duration(milliseconds: 500),
                 curve: Curves.easeOut,
                 builder: (context, value, _) => ClipRRect(

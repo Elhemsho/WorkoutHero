@@ -197,26 +197,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // NEU: Muskelgruppen-Verteilung über alle absolvierten Übungen
   List<_MuscleShare> _muscleShares() {
-    final totals = <MuscleGroup, double>{};
-    for (final entry in _planHistory) {
-      for (final ex in entry.results.entries) {
-        final exercise = ex.key;
-        final reps = ex.value.fold<int>(0, (s, r) => s + r.leftReps + r.rightReps);
-        if (reps == 0 || exercise.muscleGroups.isEmpty) continue;
-        final share = reps / exercise.muscleGroups.length;
-        for (final group in exercise.muscleGroups) {
-          totals[group] = (totals[group] ?? 0) + share;
-        }
+  final totals = <MuscleGroup, double>{};
+  for (final entry in _planHistory) {
+    for (final ex in entry.results.entries) {
+      final exercise = ex.key;
+      final reps = ex.value.fold<int>(0, (s, r) => s + r.leftReps + r.rightReps);
+      if (reps == 0 || exercise.muscleWeights.isEmpty) continue;
+      for (final mw in exercise.muscleWeights) {
+        totals[mw.group] = (totals[mw.group] ?? 0) + reps * mw.weight;
       }
     }
-    final sum = totals.values.fold<double>(0, (a, b) => a + b);
-    if (sum == 0) return [];
-    final result = totals.entries
-        .map((e) => _MuscleShare(e.key, e.value, e.value / sum * 100))
-        .toList();
-    result.sort((a, b) => b.value.compareTo(a.value));
-    return result;
   }
+  final sum = totals.values.fold<double>(0, (a, b) => a + b);
+  if (sum == 0) return [];
+  final result = totals.entries
+      .map((e) => _MuscleShare(e.key, e.value, e.value / sum * 100))
+      .toList();
+  result.sort((a, b) => b.value.compareTo(a.value));
+  return result;
+}
 
   @override
   Widget build(BuildContext context) {
@@ -252,19 +251,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   const SizedBox(height: 12),
                   Center(
-                    child: Container(
-                      width: 88,
-                      height: 88,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          colors: [Colors.cyanAccent, Color(0xFF8E2DE2)],
-                        ),
-                      ),
-                      child: const Icon(Icons.person,
-                          color: Colors.white, size: 44),
-                    ),
-                  ),
+  child: Stack(
+    clipBehavior: Clip.none,
+    children: [
+      Container(
+        width: 88,
+        height: 88,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(
+            colors: [Colors.cyanAccent, Color(0xFF8E2DE2)],
+          ),
+        ),
+        child: const Icon(Icons.person, color: Colors.white, size: 44),
+      ),
+      Positioned(
+        right: -6,
+        bottom: -6,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: const Color(0xFF17171F),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: const Color(0xFF0D0D12), width: 2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.local_fire_department,
+                  color: Colors.orange, size: 14),
+              const SizedBox(width: 2),
+              Text('$streak',
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ),
+      ),
+    ],
+  ),
+),
                   const SizedBox(height: 14),
                   Center(
                     child: Column(
@@ -314,43 +342,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               value: _formatTotalDuration(totalDuration))),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: SizedBox(
-                      width: 110,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF17171F),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white12),
-                        ),
-                        child: Column(
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.local_fire_department,
-                                    color: Colors.orange, size: 18),
-                                Text(' $streak',
-                                    style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold)),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            const Text('STREAK',
-                                style: TextStyle(
-                                    color: Colors.white38,
-                                    fontSize: 9,
-                                    letterSpacing: 1)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                  
                   const SizedBox(height: 28),
                   const Text('AKTIVITÄT',
                       style: TextStyle(
@@ -594,9 +586,9 @@ class _ActivityChartState extends State<_ActivityChart> {
   int? _selected;
 
   String _labelFor(_ChartPeriod p) => switch (p) {
-        _ChartPeriod.day => 'Tag',
-        _ChartPeriod.week => 'Woche',
-        _ChartPeriod.month => 'Monat',
+        _ChartPeriod.day => 'Woche',
+        _ChartPeriod.week => 'Monat',
+        _ChartPeriod.month => 'Jahr',
       };
 
   @override

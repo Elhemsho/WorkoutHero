@@ -6,6 +6,7 @@ import '../../../pose_tracking/presentation/screens/camera_preview_screen.dart';
 import '../../domain/exercise_info.dart';
 import '../../domain/recent_exercises.dart';
 import '../../domain/workout_session.dart';
+import '../../../../core/user_scope.dart';
 
 double _weightStep(double current) {
   if (current % 5 == 0) return 2.5;
@@ -38,7 +39,7 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
 
   Future<void> _loadLastConfig() async {
     final prefs = await SharedPreferences.getInstance();
-    final prefix = widget.exercise.name;
+    final prefix = UserScope.key(widget.exercise.name);
     setState(() {
       _sets = prefs.getInt('${prefix}_sets') ?? 3;
       final isBodyweight =
@@ -52,7 +53,7 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
 
   Future<void> _saveConfig() async {
     final prefs = await SharedPreferences.getInstance();
-    final prefix = widget.exercise.name;
+    final prefix = UserScope.key(widget.exercise.name);
     await prefs.setInt('${prefix}_sets', _sets);
     await prefs.setDouble('${prefix}_weight', _weight);
     await prefs.setInt('${prefix}_targetReps', _targetReps);
@@ -128,6 +129,30 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
+              if (widget.session == null) ...[
+  Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    margin: const EdgeInsets.only(bottom: 16),
+    decoration: BoxDecoration(
+      color: const Color(0xFF17171F),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: Colors.white12),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.info_outline, color: Colors.white38, size: 16),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'Freies Training — zählt nicht in deine Trainingsplan-Statistiken.',
+            style: const TextStyle(color: Colors.white38, fontSize: 11.5),
+          ),
+        ),
+      ],
+    ),
+  ),
+],
               _Stepper(
                 label: 'SÄTZE',
                 value: '$_sets',

@@ -52,9 +52,9 @@ class _LevelUpOverlayHostState extends State<LevelUpOverlayHost>
           Positioned.fill(
             child: GestureDetector(
               onTap: _dismiss,
-              child: Container(
-                color: Colors.black87,
-                child: Center(
+              child: Material(
+  color: Colors.black87,
+  child: Center(
                   child: ScaleTransition(
                     scale:
                         CurvedAnimation(parent: _controller, curve: Curves.elasticOut),

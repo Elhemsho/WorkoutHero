@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'exercise.dart';
 import 'set_result.dart';
+import '../../../core/user_scope.dart';
 
 class WorkoutHistoryEntry {
   final DateTime date;
@@ -64,15 +65,13 @@ class WorkoutHistoryEntry {
 }
 
 class WorkoutHistoryService {
-  static const _key = 'workout_history';
+  static const _baseKey = 'workout_history';
 
-  // NEU: zählt hoch bei jeder Änderung. Listener (z.B. Profil-Screen)
-  // reagieren darauf auch wenn sie gerade nicht sichtbar sind.
   static final ValueNotifier<int> version = ValueNotifier(0);
 
   static Future<List<WorkoutHistoryEntry>> getAll() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(_key) ?? [];
+    final raw = prefs.getStringList(UserScope.key(_baseKey)) ?? [];
     final list =
         raw.map((s) => WorkoutHistoryEntry.fromJson(jsonDecode(s))).toList();
     list.sort((a, b) => b.date.compareTo(a.date));
@@ -81,9 +80,10 @@ class WorkoutHistoryService {
 
   static Future<void> add(WorkoutHistoryEntry entry) async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(_key) ?? [];
+    final key = UserScope.key(_baseKey);
+    final raw = prefs.getStringList(key) ?? [];
     raw.add(jsonEncode(entry.toJson()));
-    await prefs.setStringList(_key, raw);
-    version.value++; // NEU
+    await prefs.setStringList(key, raw);
+    version.value++;
   }
 }

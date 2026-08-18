@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'exercise.dart';
+import '../../../core/user_scope.dart';
 
 class Highscore {
   final int totalReps;
@@ -19,7 +20,8 @@ class Highscore {
 
 class HighscoreService {
   static String _key(Exercise exercise, int sets, double weight) =>
-      'highscore_${exercise.name}_sets${sets}_w${weight.toStringAsFixed(2)}';
+      UserScope.key(
+          'highscore_${exercise.name}_sets${sets}_w${weight.toStringAsFixed(2)}');
 
   static Future<Highscore?> getHighscore(
     Exercise exercise,
@@ -67,7 +69,7 @@ class HighscoreService {
   static Future<List<({int sets, double weight, Highscore score})>>
       getAllForExercise(Exercise exercise) async {
     final prefs = await SharedPreferences.getInstance();
-    final prefix = 'highscore_${exercise.name}_sets';
+    final prefix = UserScope.key('highscore_${exercise.name}_sets');
     final results = <({int sets, double weight, Highscore score})>[];
 
     for (final key in prefs.getKeys()) {
@@ -75,7 +77,7 @@ class HighscoreService {
       final raw = prefs.getString(key);
       if (raw == null) continue;
 
-      // Key-Format: highscore_<exercise>_sets<N>_w<weight>
+      // Key-Format: <uid>_highscore_<exercise>_sets<N>_w<weight>
       final match = RegExp(r'_sets(\d+)_w([\d.]+)$').firstMatch(key);
       if (match == null) continue;
 

@@ -138,7 +138,7 @@ const Text(
               Row(
                 children: [
                   const Icon(Icons.bolt, color: Colors.cyanAccent, size: 20),
-                  Text(' ${XpService.levelInfoFor(_totalXp)}',
+                  Text(' ${XpService.levelInfoFor(_totalXp).level}',
                       style: const TextStyle(
                           color: Colors.white,
                           fontSize: 20,
