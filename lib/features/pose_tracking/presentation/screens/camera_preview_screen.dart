@@ -15,6 +15,9 @@ import '../../../gym_mode/domain/workout_session.dart';
 import '../../../gym_mode/presentation/screens/workout_summary_screen.dart';
 import '../../../gym_mode/presentation/screens/plan_summary_screen.dart';
 import '../../../gym_mode/Presentation/screens/plan_progress_screen.dart';
+import '../../../../core/user_prefs_service.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/services.dart'; // Benötigt für HapticFeedback
 
 enum _WorkoutPhase { idle, countdown, active, resting }
 
@@ -22,16 +25,20 @@ class CameraPreviewScreen extends StatefulWidget {
   final WorkoutConfig config;
   final WorkoutSession? session;
 
-  const CameraPreviewScreen({super.key, required this.config, this.session});
+
+  CameraPreviewScreen({super.key, required this.config, this.session});
 
   @override
   State<CameraPreviewScreen> createState() => _CameraPreviewScreenState();
 }
 
+// NACHHER (Richtig):
 class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
+  final AudioPlayer _audioPlayer = AudioPlayer(); // <-- HIER HINZUFEGEN!
   CameraController? _controller;
   bool _initialized = false;
   bool _isDetecting = false;
+  bool _soundEnabled = true;
 
   final _poseDetector = PoseDetector(
     options: PoseDetectorOptions(mode: PoseDetectionMode.stream),
@@ -79,6 +86,9 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
       contractedThreshold: _cfg.contractedThreshold,
       stabilityFrames: _cfg.stabilityFrames,
     );
+    UserPrefsService.getSoundEnabled().then((v) {
+  if (mounted) setState(() => _soundEnabled = v);
+});
     _initCamera();
   }
 
@@ -292,10 +302,11 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
     return calculateAngle(pa, pb, pc);
   }
 
-  void _playRepSound() {
-    SystemSound.play(SystemSoundType.click);
-    HapticFeedback.mediumImpact();
-  }
+  void _playRepSound() async {
+  if (!_soundEnabled) return;
+  await _audioPlayer.play(AssetSource('sounds/rep_beep.mp3'));
+  HapticFeedback.mediumImpact();
+}
 
   Future<void> _processCameraImage(CameraImage image) async {
     if (_isDetecting) return;
@@ -408,6 +419,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
     _restTimer?.cancel();
     _controller?.dispose();
     _poseDetector.close();
+    _audioPlayer.dispose();
     super.dispose();
   }
 

@@ -5,6 +5,8 @@ import '../../domain/workout_history.dart';
 import '../../domain/workout_plan.dart';
 import '../../domain/exercise.dart';
 import '../../domain/xp_service.dart';
+import '../../../pose_tracking/presentation/widgets/level_ring.dart';
+import '../../domain/badge_service.dart';
 
 enum _ChartPeriod { day, week, month }
 
@@ -217,6 +219,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
   return result;
 }
 
+double _ringWidth(int level) {
+  if (level >= 20) return 5;
+  if (level >= 15) return 4;
+  if (level >= 10) return 3;
+  if (level >= 5) return 2;
+  return 0;
+}
+
+Color _ringColor(int level) {
+  if (level >= 20) return Colors.amber;
+  if (level >= 15) return Colors.pinkAccent;
+  if (level >= 10) return Colors.cyanAccent;
+  if (level >= 5) return const Color(0xFF8E2DE2);
+  return Colors.transparent;
+}
+
   @override
   Widget build(BuildContext context) {
     final totalWorkouts = _planHistory.length;
@@ -255,16 +273,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     clipBehavior: Clip.none,
     children: [
       Container(
-        width: 88,
-        height: 88,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: const LinearGradient(
-            colors: [Colors.cyanAccent, Color(0xFF8E2DE2)],
-          ),
-        ),
-        child: const Icon(Icons.person, color: Colors.white, size: 44),
-      ),
+  width: 88,
+  height: 88,
+  padding: EdgeInsets.all(_ringWidth(levelInfo.level)),
+  decoration: BoxDecoration(
+    shape: BoxShape.circle,
+    color: _ringColor(levelInfo.level),
+    boxShadow: levelInfo.level >= 10
+        ? [BoxShadow(color: _ringColor(levelInfo.level).withValues(alpha: 0.6), blurRadius: 16, spreadRadius: 1)]
+        : null,
+  ),
+  child: Container(
+    decoration: const BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: LinearGradient(colors: [Colors.cyanAccent, Color(0xFF8E2DE2)]),
+    ),
+    child: const Icon(Icons.person, color: Colors.white, size: 40),
+  ),
+),
       Positioned(
         right: -6,
         bottom: -6,
@@ -432,26 +458,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   const SizedBox(height: 28),
-                  const Text('BADGES',
-                      style: TextStyle(
-                          color: Colors.white38,
-                          fontSize: 11,
-                          letterSpacing: 1,
-                          fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF17171F),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white12),
-                    ),
-                    child: const Text(
-                      'Bald verfügbar.',
-                      style: TextStyle(color: Colors.white38, fontSize: 13),
-                    ),
-                  ),
+const Text('BADGES',
+    style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
+const SizedBox(height: 10),
+GridView.count(
+  crossAxisCount: 4,
+  shrinkWrap: true,
+  physics: const NeverScrollableScrollPhysics(),
+  crossAxisSpacing: 8,
+  mainAxisSpacing: 14,
+  childAspectRatio: 0.85,
+  children: badgeDefs.map((def) {
+    final progress = def.evaluate(_allHistory.where((e) => e.planId != null).toList());
+    return _BadgeTile(def: def, progress: progress);
+  }).toList(),
+),
                 ],
               ),
       ),
@@ -1064,4 +1085,110 @@ class _PieChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _PieChartPainter oldDelegate) =>
       oldDelegate.shares != shares || oldDelegate.selected != selected;
+}
+
+class _BadgeTile extends StatelessWidget {
+  final BadgeDef def;
+  final BadgeProgress progress;
+  const _BadgeTile({required this.def, required this.progress});
+
+  Color _tierColor(String tier) => switch (tier) {
+        'Bronze' => const Color(0xFFCD7F32),
+        'Silber' => const Color(0xFFC0C0C0),
+        'Gold' => const Color(0xFFFFD700),
+        'Platin' => Colors.cyanAccent,
+        'Freigeschaltet' => Colors.amber,
+        _ => Colors.white24,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final unlocked = progress.currentTier.isNotEmpty;
+    final color = unlocked ? _tierColor(progress.currentTier) : Colors.white24;
+
+    return GestureDetector(
+      onTap: () => showDialog(
+        context: context,
+        builder: (ctx) => _BadgeDetailDialog(def: def, progress: progress, color: color),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xFF17171F),
+              border: Border.all(color: unlocked ? color.withValues(alpha: 0.7) : Colors.white12, width: 2),
+            ),
+            child: Icon(Icons.military_tech, color: color, size: 24),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            def.title,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: unlocked ? Colors.white70 : Colors.white38, fontSize: 9),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BadgeDetailDialog extends StatelessWidget {
+  final BadgeDef def;
+  final BadgeProgress progress;
+  final Color color;
+  const _BadgeDetailDialog({required this.def, required this.progress, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final next = progress.nextTier;
+    return AlertDialog(
+      backgroundColor: const Color(0xFF17171F),
+      title: Row(
+        children: [
+          Icon(Icons.military_tech, color: color, size: 22),
+          const SizedBox(width: 8),
+          Expanded(child: Text(def.title, style: const TextStyle(color: Colors.white, fontSize: 16))),
+        ],
+      ),
+      content: Column(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    Text(def.description, style: const TextStyle(color: Colors.white54, fontSize: 12.5)), // NEU
+    const SizedBox(height: 12), // NEU
+    if (progress.currentTier.isNotEmpty)
+      Text('Aktuelle Stufe: ${progress.currentTier}',
+          style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 14))
+    else
+      const Text('Noch nicht freigeschaltet', style: TextStyle(color: Colors.white54, fontSize: 14)),
+   
+    const SizedBox(height: 10),
+          if (next != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: (progress.currentValue / next.threshold).clamp(0, 1).toDouble(),
+                minHeight: 8,
+                backgroundColor: Colors.white10,
+                valueColor: const AlwaysStoppedAnimation(Color(0xFF8E2DE2)),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text('${progress.currentValue} / ${next.threshold} — noch ${next.threshold - progress.currentValue} bis ${next.label}',
+                style: const TextStyle(color: Colors.white54, fontSize: 12)),
+          ] else
+            const Text('Höchste Stufe erreicht!', style: TextStyle(color: Colors.green, fontSize: 13)),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Schließen')),
+      ],
+    );
+  }
 }

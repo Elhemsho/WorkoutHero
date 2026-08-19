@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../features/gym_mode/domain/level_up_notifier.dart';
+import '../features/gym_mode/domain/reward_service.dart';
 
 class LevelUpOverlayHost extends StatefulWidget {
   final Widget child;
@@ -53,11 +54,10 @@ class _LevelUpOverlayHostState extends State<LevelUpOverlayHost>
             child: GestureDetector(
               onTap: _dismiss,
               child: Material(
-  color: Colors.black87,
-  child: Center(
+                color: Colors.black87,
+                child: Center(
                   child: ScaleTransition(
-                    scale:
-                        CurvedAnimation(parent: _controller, curve: Curves.elasticOut),
+                    scale: CurvedAnimation(parent: _controller, curve: Curves.elasticOut),
                     child: FadeTransition(
                       opacity: _controller,
                       child: Column(
@@ -67,43 +67,35 @@ class _LevelUpOverlayHostState extends State<LevelUpOverlayHost>
                             shaderCallback: (bounds) => const LinearGradient(
                               colors: [Colors.cyanAccent, Color(0xFF8E2DE2)],
                             ).createShader(bounds),
-                            child: const Icon(Icons.emoji_events,
-                                color: Colors.white, size: 72),
+                            child: const Icon(Icons.emoji_events, color: Colors.white, size: 72),
                           ),
                           const SizedBox(height: 12),
-                          const Text(
-                            'LEVEL UP!',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 2),
-                          ),
+                          const Text('LEVEL UP!',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 2)),
                           const SizedBox(height: 6),
-                          Text(
-                            'Level $_level',
-                            style: const TextStyle(
-                                color: Colors.cyanAccent,
-                                fontSize: 36,
-                                fontWeight: FontWeight.w900),
-                          ),
-                          const SizedBox(height: 20),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 20, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF17171F),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: Colors.white12),
+                          Text('Level $_level',
+                              style: const TextStyle(
+                                  color: Colors.cyanAccent, fontSize: 36, fontWeight: FontWeight.w900)),
+                          const SizedBox(height: 24),
+                          for (final reward in RewardService.rewardsForLevelUp(_level!))
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.emoji_events, color: Colors.amber, size: 16),
+                                  const SizedBox(width: 8),
+                                  Text(reward, style: const TextStyle(color: Colors.white, fontSize: 14)),
+                                ],
+                              ),
                             ),
-                            child: const Text('Belohnungen',
-                                style: TextStyle(
-                                    color: Colors.white54, fontSize: 13)),
-                          ),
                           const SizedBox(height: 20),
                           const Text('Zum Schließen tippen',
-                              style:
-                                  TextStyle(color: Colors.white38, fontSize: 11)),
+                              style: TextStyle(color: Colors.white38, fontSize: 11)),
                         ],
                       ),
                     ),

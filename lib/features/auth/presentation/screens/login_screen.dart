@@ -28,12 +28,19 @@ class _LoginScreenState extends State<LoginScreen> {
       password: _passwordController.text,
     );
   } on AuthException catch (e) {
-    setState(() => _error = e.message);
-  } catch (e) {
-    setState(() => _error = 'Unerwarteter Fehler: $e');
-  } finally {
-    if (mounted) setState(() => _loading = false); // NEU: war verloren gegangen
-  }
+  final m = e.message.toLowerCase();
+  setState(() => _error = m.contains('invalid login credentials')
+      ? 'Ungültige Anmeldedaten. Bitte E-Mail und Passwort prüfen.'
+      : m.contains('email not confirmed')
+          ? 'E-Mail-Adresse noch nicht bestätigt.'
+          : m.contains('rate limit') || m.contains('too many requests')
+              ? 'Zu viele Versuche. Bitte kurz warten.'
+              : 'Anmeldung fehlgeschlagen.');
+} catch (e) {
+  setState(() => _error = 'Unerwarteter Fehler.');
+} finally {
+  if (mounted) setState(() => _loading = false);
+}
 }
 
   @override

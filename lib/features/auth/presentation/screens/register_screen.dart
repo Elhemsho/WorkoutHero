@@ -37,12 +37,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
     if (mounted) Navigator.of(context).pop();
   } on AuthException catch (e) {
-    setState(() => _error = e.message);
-  } catch (e) {
-    setState(() => _error = 'Unerwarteter Fehler: $e');
-  } finally {
-    if (mounted) setState(() => _loading = false); // NEU
-  }
+  final m = e.message.toLowerCase();
+  setState(() => _error = m.contains('already registered')
+      ? 'Für diese E-Mail existiert bereits ein Konto.'
+      : m.contains('rate limit') || m.contains('too many requests')
+          ? 'Zu viele Versuche. Bitte kurz warten.'
+          : m.contains('password')
+              ? 'Passwort muss mindestens 6 Zeichen haben.'
+              : 'Registrierung fehlgeschlagen.');
+} catch (e) {
+  setState(() => _error = 'Unerwarteter Fehler.');
+} finally {
+  if (mounted) setState(() => _loading = false);
+}
 }
 
   @override

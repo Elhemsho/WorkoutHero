@@ -1,17 +1,19 @@
 fixes:
-Okay, perfekt, jetzt ist alles auf einem sehr guten Stand. Jetzt würde ich gerne ein Registrierungs- bzw. Anmeldesystem bauen. Also, wenn man sich abmeldet, muss man sich wieder neu anmelden und ganz am Anfang einmal registrieren. Ansonsten, wenn man einfach die App öffnet, soll man direkt mit seinem Profil angemeldet sein. Das bitte mit einem schönen Design, das passend zum Game selbst ist, und alles kostenlos, was Datenbanken angeht etc., und Bei Superbase, falls es da geht, habe ich auch schon mitgearbeitet. Genau da einmal mit einem schönen Anmeldesystem bauen, sodass das alles funktioniert. Im Profil ist ja der Einstellungsbutton. Da soll der Abmelden-Button sein. Wenn man das drückt, soll man auch wieder im Anmelden-Menü rauskommen. Mach das einfach so ganz professionell, wie wir es bei einer ganz normalen, professionellen App im App Store machen würden. 
+mehr übugnen hinzufügen + tracking
+mensch der übung vormacht einbauen
 
-icon fix
-level up ui
-bei falscher nutzerdaten lädt und man kommt nciht weg nur durch app neu start
+badge icons anstatt medaille. und das popup dzuer erklärung des abdges hat unter schließen etwas zu vile platz also soll etwas kliner sein unten zu vile platz und wenn ein badge name aufgrund von langem namen 2 ziel einnimmt ist das badge selbst auch witer oben, die badges osllen pro reihe aber alle in gelicher höhe sein. sonst gefällt mir gut
+gib mir noch mehr ideen für badges
+sprache ist da gut. 
+noch merh traingsübunge nfreishachten als nächstes. kann auch erstaml alles freishalten nur das tracking erstmal noch nicht reinamchen die app ist ja eh noch nciht veröffentlicht. und schonmla die zurodung zu musklgruppen machen wievile was beansprcht wird pro übung damit es dirke in musklgruppen überischt richitg rein zählt.
+
+profil rahemn besonders?
 
 ideen:
-- mensch der übung vormacht einbauen
-- ki system das form bewertet und dann auch in statistiken 90% sauberkeit 
-- bei account erstellung auch körper maße angeben und wöchentliche ziel
-- registrier anmelde prinzip (accounts)
-- deutsch / englsich
 - und avatar der immer breiter wird bei level up und gym kleidung die man bekommen kann als belohnung und kaufen
 - freunde adden letzten aktvitäten einsehbar. eigenes profil gestalten mit persönlicehn badges udn avatar etc
-- badges (100 push ups..., night owl, streaks, traingspläne erledigt, und auch anzeige was nächstes ziel ist um badge zu leveln)
+(wo würde der button hin)
+
+- ki system das form bewertet und dann auch in statistiken 90% sauberkeit 
+- deutsch / englsich
 - in app werbung und in app käufe nach einzelübugn odern ach training kommt kurzes webevideo 
