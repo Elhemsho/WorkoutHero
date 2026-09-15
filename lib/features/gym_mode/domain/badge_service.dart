@@ -58,6 +58,16 @@ int _repsFor(List<WorkoutHistoryEntry> history, Exercise exercise) {
   return total;
 }
 
+const _repTrackedExercises = [Exercise.pushups, Exercise.squats, Exercise.bicepCurls];
+
+int _totalRepsAcross(List<WorkoutHistoryEntry> history, List<Exercise> exercises) {
+  var total = 0;
+  for (final e in exercises) {
+    total += _repsFor(history, e);
+  }
+  return total;
+}
+
 DateTime _mondayOf(DateTime d) => DateTime(d.year, d.month, d.day).subtract(Duration(days: d.weekday - 1));
 
 int _maxWeekStreak(List<WorkoutHistoryEntry> history) {
@@ -108,7 +118,7 @@ final List<BadgeDef> badgeDefs = [
     id: 'pushup_reps',
     title: 'Liegestütz-Legende',
     description: 'Mach insgesamt so viele Push-up-Wiederholungen wie möglich.',
-    icon: Icons.fitness_center,
+    icon: Icons.self_improvement, // NEU: eigenes, besseres Icon
     tiers: const [BadgeTier('Bronze', 100), BadgeTier('Silber', 1000), BadgeTier('Gold', 10000)],
     valueFn: (h) => _repsFor(h, Exercise.pushups),
   ),
@@ -121,12 +131,16 @@ final List<BadgeDef> badgeDefs = [
     valueFn: (h) => _repsFor(h, Exercise.squats),
   ),
   BadgeDef(
-    id: 'curl_reps',
-    title: 'Bizeps-Champion',
-    description: 'Mach insgesamt so viele Bicep-Curl-Wiederholungen wie möglich.',
-    icon: Icons.sports_gymnastics,
-    tiers: const [BadgeTier('Bronze', 100), BadgeTier('Silber', 1000), BadgeTier('Gold', 10000)],
-    valueFn: (h) => _repsFor(h, Exercise.bicepCurls),
+    id: 'total_reps_all',
+    title: 'Rep-Champion',
+    description: 'Sammle insgesamt so viele Wiederholungen wie möglich, über alle trackbaren Übungen hinweg.',
+    icon: Icons.fitness_center, // war vorher bei Push-ups, jetzt hier
+    tiers: [
+      BadgeTier('Bronze', 100 * _repTrackedExercises.length),
+      BadgeTier('Silber', 1000 * _repTrackedExercises.length),
+      BadgeTier('Gold', 10000 * _repTrackedExercises.length),
+    ],
+    valueFn: (h) => _totalRepsAcross(h, _repTrackedExercises),
   ),
   BadgeDef(
     id: 'streak',
@@ -158,27 +172,27 @@ final List<BadgeDef> badgeDefs = [
     valueFn: (h) => _hasNightOwlWorkout(h) ? 1 : 0,
   ),
   BadgeDef(
-  id: 'early_bird',
-  title: 'Frühaufsteher',
-  description: 'Schließe ein Training vor 8:00 Uhr morgens ab, um dieses Badge freizuschalten.',
-  icon: Icons.wb_sunny_outlined,
-  tiers: const [BadgeTier('Freigeschaltet', 1)],
-  valueFn: (h) => _hasEarlyBirdWorkout(h) ? 1 : 0,
-),
-BadgeDef(
-  id: 'allrounder',
-  title: 'Allrounder',
-  description: 'Trainiere jede verfügbare Übung mindestens einmal.',
-  icon: Icons.grid_view,
-  tiers: [BadgeTier('Gold', Exercise.values.length)],
-  valueFn: (h) => _allroundedExerciseCount(h),
-),
-BadgeDef(
-  id: 'endurance',
-  title: 'Ausdauer',
-  description: 'Absolviere ein einzelnes Training möglichst lange am Stück.',
-  icon: Icons.timer_outlined,
-  tiers: const [BadgeTier('Bronze', 30), BadgeTier('Silber', 45), BadgeTier('Gold', 60)],
-  valueFn: (h) => _longestSessionMinutes(h),
-),
+    id: 'early_bird',
+    title: 'Frühaufsteher',
+    description: 'Schließe ein Training vor 8:00 Uhr morgens ab, um dieses Badge freizuschalten.',
+    icon: Icons.wb_sunny_outlined,
+    tiers: const [BadgeTier('Freigeschaltet', 1)],
+    valueFn: (h) => _hasEarlyBirdWorkout(h) ? 1 : 0,
+  ),
+  BadgeDef(
+    id: 'allrounder',
+    title: 'Allrounder',
+    description: 'Trainiere jede verfügbare Übung mindestens einmal.',
+    icon: Icons.grid_view,
+    tiers: [BadgeTier('Gold', Exercise.values.length)],
+    valueFn: (h) => _allroundedExerciseCount(h),
+  ),
+  BadgeDef(
+    id: 'endurance',
+    title: 'Ausdauer',
+    description: 'Absolviere ein einzelnes Training möglichst lange am Stück.',
+    icon: Icons.timer_outlined,
+    tiers: const [BadgeTier('Bronze', 30), BadgeTier('Silber', 45), BadgeTier('Gold', 60)],
+    valueFn: (h) => _longestSessionMinutes(h),
+  ),
 ];

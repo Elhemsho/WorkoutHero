@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SupabaseKV {
@@ -20,7 +19,7 @@ class SupabaseKV {
       'key': key,
       'value': value,
       'updated_at': DateTime.now().toIso8601String(),
-    });
+    }, onConflict: 'user_id,key');
   }
 
   static Future<void> remove(String key) async {

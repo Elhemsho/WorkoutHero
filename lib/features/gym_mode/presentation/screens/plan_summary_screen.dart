@@ -5,6 +5,8 @@ import '../../domain/set_result.dart';
 import '../../domain/workout_history.dart';
 import '../../domain/xp_service.dart';
 import '../../domain/level_up_notifier.dart';
+import '../../domain/calorie_service.dart';
+import '../../../../core/user_prefs_service.dart';
 
 enum _ExStatus { done, partial, notDone }
 
@@ -17,6 +19,7 @@ class PlanSummaryScreen extends StatefulWidget {
   final bool showXpSummary;
   final String? planId;
   final String? planName;
+  final int? storedCalories; // NEU: für den Anzeige-Modus (.history)
 
   const PlanSummaryScreen._({
     required this.exercises,
@@ -27,6 +30,7 @@ class PlanSummaryScreen extends StatefulWidget {
     required this.showXpSummary,
     this.planId,
     this.planName,
+    this.storedCalories,
   });
 
   factory PlanSummaryScreen.live({required WorkoutSession session}) =>
@@ -56,6 +60,7 @@ class PlanSummaryScreen extends StatefulWidget {
         showXpSummary: false,
         planId: entry.planId,
         planName: displayName,
+        storedCalories: entry.caloriesBurned, // NEU
       );
 
   @override
@@ -65,47 +70,85 @@ class PlanSummaryScreen extends StatefulWidget {
 class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
   int _bonusXp = 0;
   bool _bonusChecked = false;
+  int? _totalCalories;
 
   @override
   void initState() {
     super.initState();
     if (widget.saveToHistory) {
-      _saveHistory();
+      _computeCaloriesAndSave();
       _awardCompletionBonus();
+    } else {
+      _totalCalories = widget.storedCalories; // NEU: historischer Wert, nicht neu berechnet
     }
   }
 
-  Future<void> _saveHistory() async {
-  if (widget.results.isEmpty) return;
-  try {
-    await WorkoutHistoryService.add(WorkoutHistoryEntry(
-      date: DateTime.now(),
-      planId: widget.planId,
-      planName: widget.planName,
-      planExercises: widget.exercises,
-      results: widget.results,
-      targetReps: widget.targetReps,
-    ));
-  } catch (e, st) {
-    debugPrint('FEHLER beim Speichern der Plan-Historie: $e\n$st');
+  Future<void> _computeCaloriesAndSave() async {
+    try {
+      final body = await UserPrefsService.getBodyData();
+      final heightCm = body['heightCm'] as double?;
+      final weightKg = body['weightKg'] as double?;
+
+      int? calories;
+      if (heightCm != null && weightKg != null) {
+        var total = 0;
+        for (final entry in widget.results.entries) {
+          final reps =
+              entry.value.fold<int>(0, (s, r) => s + r.leftReps + r.rightReps);
+          total += CalorieService.estimateCalories(
+            exercise: entry.key,
+            totalReps: reps,
+            weightKg: weightKg,
+            heightCm: heightCm,
+          );
+        }
+        calories = total;
+      }
+
+      if (mounted) setState(() => _totalCalories = calories);
+      await _saveHistory(calories);
+    } catch (e, st) {
+      debugPrint('FEHLER beim Berechnen/Speichern der Kalorien: $e\n$st');
+      await _saveHistory(null);
+    }
   }
-}
+
+  Future<void> _saveHistory(int? calories) async {
+    if (widget.results.isEmpty) return;
+    try {
+      await WorkoutHistoryService.add(WorkoutHistoryEntry(
+        date: DateTime.now(),
+        planId: widget.planId,
+        planName: widget.planName,
+        planExercises: widget.exercises,
+        results: widget.results,
+        targetReps: widget.targetReps,
+        caloriesBurned: calories, // NEU
+      ));
+    } catch (e, st) {
+      debugPrint('FEHLER beim Speichern der Plan-Historie: $e\n$st');
+    }
+  }
 
   Future<void> _awardCompletionBonus() async {
-    final allDone = widget.exercises
-        .every((e) => widget.results.containsKey(e));
+    final allDone = widget.exercises.every((e) => widget.results.containsKey(e));
     if (!allDone) {
       setState(() => _bonusChecked = true);
       return;
     }
-    const bonus = 25;
-    final result = await XpService.addXp(bonus);
-    if (mounted) setState(() {
-      _bonusXp = bonus;
-      _bonusChecked = true;
-    });
-    if (result.leveledUp) {
-      LevelUpNotifier.trigger(result.newLevel);
+    try {
+      const bonus = 25;
+      final result = await XpService.addXp(bonus);
+      if (mounted) {
+        setState(() {
+          _bonusXp = bonus;
+          _bonusChecked = true;
+        });
+      }
+      if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
+    } catch (e, st) {
+      debugPrint('FEHLER beim Vergeben des Bonus: $e\n$st');
+      if (mounted) setState(() => _bonusChecked = true);
     }
   }
 
@@ -119,8 +162,7 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
     final sets = widget.results[exercise];
     if (sets == null || sets.isEmpty) return _ExStatus.notDone;
     final target = widget.targetReps[exercise] ?? 0;
-    final allReached =
-        sets.every((s) => s.leftReps + s.rightReps >= target);
+    final allReached = sets.every((s) => s.leftReps + s.rightReps >= target);
     return allReached ? _ExStatus.done : _ExStatus.partial;
   }
 
@@ -224,6 +266,13 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
                         label: 'GESAMTDAUER',
                         value: _format(totalDuration),
                       ),
+                      if (_totalCalories != null) ...[
+                        const SizedBox(height: 12),
+                        _StatBox(
+                          label: 'KALORIEN',
+                          value: '~$_totalCalories kcal',
+                        ),
+                      ],
                       const SizedBox(height: 24),
                       for (final exercise in widget.exercises) ...[
                         _ExerciseResultTile(

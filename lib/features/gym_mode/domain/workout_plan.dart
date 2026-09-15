@@ -1,6 +1,6 @@
 import 'exercise.dart';
-import '../../../core/supabase_kv.dart';
 import 'json_helpers.dart';
+import '../../../core/supabase_kv.dart';
 
 class WorkoutPlan {
   final String id;
@@ -37,9 +37,7 @@ class WorkoutPlanService {
 
   static Future<List<WorkoutPlan>> getAll() async {
     final raw = await SupabaseKV.getStringList(_key) ?? [];
-    return raw
-        .map((s) => WorkoutPlan.fromJson(jsonDecodeSafe(s)))
-        .toList();
+    return raw.map((s) => WorkoutPlan.fromJson(jsonDecodeSafe(s))).toList();
   }
 
   static Future<void> saveAll(List<WorkoutPlan> plans) async {

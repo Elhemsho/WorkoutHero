@@ -11,6 +11,7 @@ class WorkoutHistoryEntry {
   final List<Exercise> planExercises;
   final Map<Exercise, List<SetResult>> results;
   final Map<Exercise, int> targetReps;
+  final int? caloriesBurned;
 
   WorkoutHistoryEntry({
     required this.date,
@@ -19,6 +20,7 @@ class WorkoutHistoryEntry {
     this.planExercises = const [],
     required this.results,
     required this.targetReps,
+    this.caloriesBurned,
   });
 
   int get totalReps => results.values.fold<int>(
@@ -39,29 +41,34 @@ class WorkoutHistoryEntry {
         'results': results
             .map((k, v) => MapEntry(k.name, v.map((s) => s.toJson()).toList())),
         'targetReps': targetReps.map((k, v) => MapEntry(k.name, v)),
+        'caloriesBurned': caloriesBurned,
       };
 
   factory WorkoutHistoryEntry.fromJson(Map<String, dynamic> json) =>
-      WorkoutHistoryEntry(
-        date: DateTime.parse(json['date'] as String),
-        planId: json['planId'] as String?,
-        planName: json['planName'] as String?,
-        planExercises: ((json['planExercises'] as List?) ?? [])
-            .map((n) => Exercise.values.byName(n as String))
-            .toList(),
-        results: (json['results'] as Map<String, dynamic>).map(
-          (k, v) => MapEntry(
-            Exercise.values.byName(k),
-            (v as List)
-                .map((e) => SetResult.fromJson(e as Map<String, dynamic>))
-                .toList(),
-          ),
+    WorkoutHistoryEntry(
+      date: DateTime.parse(json['date'] as String),
+      planId: json['planId'] as String?,
+      planName: json['planName'] as String?,
+      planExercises: ((json['planExercises'] as List?) ?? [])
+          .map((n) => Exercise.values.byName(n as String))
+          .toList(),
+      results: (json['results'] as Map<String, dynamic>).map(
+        (k, v) => MapEntry(
+          Exercise.values.byName(k),
+          (v as List)
+              .map((e) => SetResult.fromJson(e as Map<String, dynamic>))
+              .toList(),
         ),
-        targetReps: (json['targetReps'] as Map<String, dynamic>).map(
-          (k, v) => MapEntry(Exercise.values.byName(k), v as int),
-        ),
-      );
+      ),
+      targetReps: (json['targetReps'] as Map<String, dynamic>).map(
+        (k, v) => MapEntry(Exercise.values.byName(k), v as int),
+      ),
+      caloriesBurned: json['caloriesBurned'] as int?, // NEU
+    );
+    
 }
+
+
 
 class WorkoutHistoryService {
   static const _key = 'workout_history';

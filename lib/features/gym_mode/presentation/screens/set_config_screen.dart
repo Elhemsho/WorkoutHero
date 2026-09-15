@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/supabase_kv.dart';
 import '../../domain/exercise.dart';
 import '../../domain/workout_config.dart';
 import '../../../pose_tracking/presentation/screens/camera_preview_screen.dart';
@@ -130,117 +130,118 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
         ],
       ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              if (widget.session == null) ...[
-  Container(
-    width: double.infinity,
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-    margin: const EdgeInsets.only(bottom: 16),
-    decoration: BoxDecoration(
-      color: const Color(0xFF17171F),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: Colors.white12),
-    ),
-    child: Row(
+  child: Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(
       children: [
-        const Icon(Icons.info_outline, color: Colors.white38, size: 16),
-        const SizedBox(width: 8),
+        if (widget.session == null) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF17171F),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.info_outline, color: Colors.white38, size: 16),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Freies Training — zählt nicht in deine Trainingsplan-Statistiken.',
+                    style: const TextStyle(color: Colors.white38, fontSize: 11.5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         Expanded(
-          child: Text(
-            'Freies Training — zählt nicht in deine Trainingsplan-Statistiken.',
-            style: const TextStyle(color: Colors.white38, fontSize: 11.5),
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                _Stepper(
+                  label: 'SÄTZE',
+                  value: '$_sets',
+                  onMinus: () => setState(() => _sets = (_sets - 1).clamp(1, 10)),
+                  onPlus: () => setState(() => _sets = (_sets + 1).clamp(1, 10)),
+                ),
+                const SizedBox(height: 16),
+                _Stepper(
+                  label: widget.exercise.equipmentType == EquipmentType.bodyweight
+                      ? 'ZUSATZGEWICHT (kg)'
+                      : 'GEWICHT (kg)',
+                  value: _weight.toStringAsFixed(1),
+                  onMinus: () => setState(
+                      () => _weight = (_weight - _weightStep(_weight)).clamp(0, 300)),
+                  onPlus: () => setState(
+                      () => _weight = (_weight + _weightStep(_weight)).clamp(0, 300)),
+                  onValueTap: _editWeightManually,
+                ),
+                const SizedBox(height: 16),
+                _Stepper(
+                  label: 'ZIEL-WIEDERHOLUNGEN',
+                  value: '$_targetReps',
+                  onMinus: () => setState(
+                      () => _targetReps = (_targetReps - 1).clamp(1, 50)),
+                  onPlus: () => setState(
+                      () => _targetReps = (_targetReps + 1).clamp(1, 50)),
+                ),
+                if (_sets > 1) ...[
+                  const SizedBox(height: 16),
+                  _Stepper(
+                    label: 'PAUSE (Sek.)',
+                    value: '$_restSeconds',
+                    onMinus: () => setState(
+                        () => _restSeconds = (_restSeconds - 15).clamp(15, 300)),
+                    onPlus: () => setState(
+                        () => _restSeconds = (_restSeconds + 15).clamp(15, 300)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          height: 58,
+          child: ElevatedButton(
+            onPressed: () async {
+              await _saveConfig();
+              await RecentExercisesService.recordUsage(widget.exercise);
+              widget.session?.targetReps[widget.exercise] = _targetReps;
+              if (!context.mounted) return;
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CameraPreviewScreen(
+                    config: WorkoutConfig(
+                      exercise: widget.exercise,
+                      sets: _sets,
+                      weightKg: _weight,
+                      targetReps: _targetReps,
+                      restSeconds: _restSeconds,
+                    ),
+                    session: widget.session,
+                  ),
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF8E2DE2),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            child: const Text('Weiter',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           ),
         ),
       ],
     ),
   ),
-],
-              _Stepper(
-                label: 'SÄTZE',
-                value: '$_sets',
-                onMinus: () =>
-                    setState(() => _sets = (_sets - 1).clamp(1, 10)),
-                onPlus: () =>
-                    setState(() => _sets = (_sets + 1).clamp(1, 10)),
-              ),
-              const SizedBox(height: 16),
-              _Stepper(
-                label: widget.exercise.equipmentType == EquipmentType.bodyweight
-                    ? 'ZUSATZGEWICHT (kg)'
-                    : 'GEWICHT (kg)',
-                value: _weight.toStringAsFixed(1),
-                onMinus: () => setState(
-                    () => _weight = (_weight - _weightStep(_weight)).clamp(0, 300)),
-                onPlus: () => setState(
-                    () => _weight = (_weight + _weightStep(_weight)).clamp(0, 300)),
-                onValueTap: _editWeightManually,
-              ),
-              const SizedBox(height: 16),
-              _Stepper(
-                label: 'ZIEL-WIEDERHOLUNGEN',
-                value: '$_targetReps',
-                onMinus: () => setState(
-                    () => _targetReps = (_targetReps - 1).clamp(1, 50)),
-                onPlus: () => setState(
-                    () => _targetReps = (_targetReps + 1).clamp(1, 50)),
-              ),
-              if (_sets > 1) ...[
-                const SizedBox(height: 16),
-                _Stepper(
-                  label: 'PAUSE (Sek.)',
-                  value: '$_restSeconds',
-                  onMinus: () => setState(
-                      () => _restSeconds = (_restSeconds - 15).clamp(15, 300)),
-                  onPlus: () => setState(
-                      () => _restSeconds = (_restSeconds + 15).clamp(15, 300)),
-                ),
-              ],
-              const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                height: 58,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    await _saveConfig();
-                    await RecentExercisesService.recordUsage(widget.exercise);
-                    widget.session?.targetReps[widget.exercise] = _targetReps;
-                    if (!context.mounted) return;
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => CameraPreviewScreen(
-                          config: WorkoutConfig(
-                            exercise: widget.exercise,
-                            sets: _sets,
-                            weightKg: _weight,
-                            targetReps: _targetReps,
-                            restSeconds: _restSeconds,
-                          ),
-                          session: widget.session,
-                        ),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF8E2DE2),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: const Text(
-                    'Weiter',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+),
     );
   }
 }
