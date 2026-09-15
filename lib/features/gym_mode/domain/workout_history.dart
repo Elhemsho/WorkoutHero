@@ -1,9 +1,8 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'exercise.dart';
 import 'set_result.dart';
-import '../../../core/user_scope.dart';
+import 'json_helpers.dart';
+import '../../../core/supabase_kv.dart';
 
 class WorkoutHistoryEntry {
   final DateTime date;
@@ -65,25 +64,22 @@ class WorkoutHistoryEntry {
 }
 
 class WorkoutHistoryService {
-  static const _baseKey = 'workout_history';
+  static const _key = 'workout_history';
 
   static final ValueNotifier<int> version = ValueNotifier(0);
 
   static Future<List<WorkoutHistoryEntry>> getAll() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(UserScope.key(_baseKey)) ?? [];
+    final raw = await SupabaseKV.getStringList(_key) ?? [];
     final list =
-        raw.map((s) => WorkoutHistoryEntry.fromJson(jsonDecode(s))).toList();
+        raw.map((s) => WorkoutHistoryEntry.fromJson(jsonDecodeSafe(s))).toList();
     list.sort((a, b) => b.date.compareTo(a.date));
     return list;
   }
 
   static Future<void> add(WorkoutHistoryEntry entry) async {
-    final prefs = await SharedPreferences.getInstance();
-    final key = UserScope.key(_baseKey);
-    final raw = prefs.getStringList(key) ?? [];
-    raw.add(jsonEncode(entry.toJson()));
-    await prefs.setStringList(key, raw);
+    final raw = await SupabaseKV.getStringList(_key) ?? [];
+    raw.add(jsonEncodeSafe(entry.toJson()));
+    await SupabaseKV.setStringList(_key, raw);
     version.value++;
   }
 }

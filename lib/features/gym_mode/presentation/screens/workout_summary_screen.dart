@@ -44,19 +44,24 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
   }
 
   Future<void> _saveHistoryIfStandalone() async {
-    if (widget.session != null) return;
+  if (widget.session != null) return;
+  try {
     await WorkoutHistoryService.add(WorkoutHistoryEntry(
       date: DateTime.now(),
       results: {widget.config.exercise: widget.completedSets},
       targetReps: {widget.config.exercise: widget.config.targetReps},
     ));
+  } catch (e, st) {
+    debugPrint('FEHLER beim Speichern der Historie: $e\n$st');
   }
+}
 
   Future<void> _awardXp() async {
-    final totalReps = widget.completedSets
-        .fold<int>(0, (sum, s) => sum + s.leftReps + s.rightReps);
-    final xp = 10 + (totalReps ~/ 2);
+  final totalReps = widget.completedSets
+      .fold<int>(0, (sum, s) => sum + s.leftReps + s.rightReps);
+  final xp = 10 + (totalReps ~/ 2);
 
+  try {
     final result = await XpService.addXp(xp);
     widget.session?.earnedXp[widget.config.exercise] = xp;
 
@@ -69,12 +74,16 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
     if (result.leveledUp) {
       LevelUpNotifier.trigger(result.newLevel);
     }
+  } catch (e, st) {
+    debugPrint('FEHLER beim Speichern der XP: $e\n$st');
   }
+}
 
   Future<void> _checkHighscore() async {
-    final totalReps = widget.completedSets
-        .fold<int>(0, (sum, s) => sum + s.leftReps + s.rightReps);
+  final totalReps = widget.completedSets
+      .fold<int>(0, (sum, s) => sum + s.leftReps + s.rightReps);
 
+  try {
     final isRecord = await HighscoreService.checkAndUpdate(
       widget.config.exercise,
       widget.config.sets,
@@ -89,7 +98,11 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
         _checkedHighscore = true;
       });
     }
+  } catch (e, st) {
+    debugPrint('FEHLER beim Speichern des Highscores: $e\n$st');
+    if (mounted) setState(() => _checkedHighscore = true);
   }
+}
 
   void _backToExerciseSelect() {
     Navigator.of(context).popUntil((route) => route.isFirst);

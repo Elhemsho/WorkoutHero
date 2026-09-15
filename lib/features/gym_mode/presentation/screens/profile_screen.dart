@@ -1122,16 +1122,19 @@ class _BadgeTile extends StatelessWidget {
               color: const Color(0xFF17171F),
               border: Border.all(color: unlocked ? color.withValues(alpha: 0.7) : Colors.white12, width: 2),
             ),
-            child: Icon(Icons.military_tech, color: color, size: 24),
+            child: Icon(def.icon, color: color, size: 24),
           ),
           const SizedBox(height: 6),
-          Text(
-            def.title,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: unlocked ? Colors.white70 : Colors.white38, fontSize: 9),
-          ),
+SizedBox(
+  height: 24, // NEU: feste Höhe für 2 Zeilen, egal ob Titel kurz oder lang ist
+  child: Text(
+    def.title,
+    textAlign: TextAlign.center,
+    maxLines: 2,
+    overflow: TextOverflow.ellipsis,
+    style: TextStyle(color: unlocked ? Colors.white70 : Colors.white38, fontSize: 9),
+  ),
+),
         ],
       ),
     );
@@ -1148,10 +1151,11 @@ class _BadgeDetailDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final next = progress.nextTier;
     return AlertDialog(
-      backgroundColor: const Color(0xFF17171F),
-      title: Row(
+  backgroundColor: const Color(0xFF17171F),
+  actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8), // NEU
+  title: Row(
         children: [
-          Icon(Icons.military_tech, color: color, size: 22),
+          Icon(def.icon, color: color, size: 22),
           const SizedBox(width: 8),
           Expanded(child: Text(def.title, style: const TextStyle(color: Colors.white, fontSize: 16))),
         ],

@@ -17,7 +17,7 @@ import '../../../gym_mode/presentation/screens/plan_summary_screen.dart';
 import '../../../gym_mode/Presentation/screens/plan_progress_screen.dart';
 import '../../../../core/user_prefs_service.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter/services.dart'; // Benötigt für HapticFeedback
+import '../../../gym_mode/domain/exercise.dart'; // Pfad ggf. anpassen
 
 enum _WorkoutPhase { idle, countdown, active, resting }
 
@@ -75,7 +75,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
   @override
   void initState() {
     super.initState();
-    _cfg = trackingConfigs[widget.config.exercise]!;
+    _cfg = trackingConfigs[widget.config.exercise] ?? trackingConfigs[Exercise.squats]!;
     _leftCounter = RepCounter(
       extendedThreshold: _cfg.extendedThreshold,
       contractedThreshold: _cfg.contractedThreshold,

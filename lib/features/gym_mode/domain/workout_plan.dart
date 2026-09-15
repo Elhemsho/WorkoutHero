@@ -1,7 +1,6 @@
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'exercise.dart';
-import '../../../core/user_scope.dart';
+import '../../../core/supabase_kv.dart';
+import 'json_helpers.dart';
 
 class WorkoutPlan {
   final String id;
@@ -34,19 +33,19 @@ class WorkoutPlan {
 }
 
 class WorkoutPlanService {
-  static const _baseKey = 'workout_plans';
+  static const _key = 'workout_plans';
 
   static Future<List<WorkoutPlan>> getAll() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(UserScope.key(_baseKey)) ?? [];
-    return raw.map((s) => WorkoutPlan.fromJson(jsonDecode(s))).toList();
+    final raw = await SupabaseKV.getStringList(_key) ?? [];
+    return raw
+        .map((s) => WorkoutPlan.fromJson(jsonDecodeSafe(s)))
+        .toList();
   }
 
   static Future<void> saveAll(List<WorkoutPlan> plans) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-      UserScope.key(_baseKey),
-      plans.map((p) => jsonEncode(p.toJson())).toList(),
+    await SupabaseKV.setStringList(
+      _key,
+      plans.map((p) => jsonEncodeSafe(p.toJson())).toList(),
     );
   }
 

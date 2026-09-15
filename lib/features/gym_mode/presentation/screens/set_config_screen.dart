@@ -7,6 +7,8 @@ import '../../domain/exercise_info.dart';
 import '../../domain/recent_exercises.dart';
 import '../../domain/workout_session.dart';
 import '../../../../core/user_scope.dart';
+import '../widgets/exercise_demo_image.dart';
+import '../../../../core/supabase_kv.dart';
 
 double _weightStep(double current) {
   if (current % 5 == 0) return 2.5;
@@ -38,27 +40,30 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
   }
 
   Future<void> _loadLastConfig() async {
-    final prefs = await SharedPreferences.getInstance();
-    final prefix = UserScope.key(widget.exercise.name);
+  final prefix = widget.exercise.name;
+  final sets = await SupabaseKV.getInt('${prefix}_sets') ?? 3;
+  final isBodyweight = widget.exercise.equipmentType == EquipmentType.bodyweight;
+  final weight = await SupabaseKV.getDouble('${prefix}_weight') ?? (isBodyweight ? 0 : 10);
+  final targetReps = await SupabaseKV.getInt('${prefix}_targetReps') ?? 12;
+  final restSeconds = await SupabaseKV.getInt('${prefix}_restSeconds') ?? 120;
+  if (mounted) {
     setState(() {
-      _sets = prefs.getInt('${prefix}_sets') ?? 3;
-      final isBodyweight =
-          widget.exercise.equipmentType == EquipmentType.bodyweight;
-      _weight = prefs.getDouble('${prefix}_weight') ?? (isBodyweight ? 0 : 10);
-      _targetReps = prefs.getInt('${prefix}_targetReps') ?? 12;
-      _restSeconds = prefs.getInt('${prefix}_restSeconds') ?? 120;
+      _sets = sets;
+      _weight = weight;
+      _targetReps = targetReps;
+      _restSeconds = restSeconds;
       _loaded = true;
     });
   }
+}
 
   Future<void> _saveConfig() async {
-    final prefs = await SharedPreferences.getInstance();
-    final prefix = UserScope.key(widget.exercise.name);
-    await prefs.setInt('${prefix}_sets', _sets);
-    await prefs.setDouble('${prefix}_weight', _weight);
-    await prefs.setInt('${prefix}_targetReps', _targetReps);
-    await prefs.setInt('${prefix}_restSeconds', _restSeconds);
-  }
+  final prefix = widget.exercise.name;
+  await SupabaseKV.setInt('${prefix}_sets', _sets);
+  await SupabaseKV.setDouble('${prefix}_weight', _weight);
+  await SupabaseKV.setInt('${prefix}_targetReps', _targetReps);
+  await SupabaseKV.setInt('${prefix}_restSeconds', _restSeconds);
+}
 
   Future<void> _editWeightManually() async {
     final controller =
@@ -334,18 +339,7 @@ void _showInfoDialog(BuildContext context, Exercise exercise) {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              height: 120,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.white10,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Center(
-                child: Icon(Icons.accessibility_new,
-                    color: Colors.white38, size: 56),
-              ),
-            ),
+            ExerciseDemoImage(imagePaths: info.demoImages),
             const SizedBox(height: 16),
             const Text('AUSFÜHRUNG',
                 style: TextStyle(

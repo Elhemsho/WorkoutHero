@@ -182,10 +182,28 @@ enum Exercise {
       muscleWeights.map((w) => w.group).toList();
 
   static const _available = {
-    Exercise.bicepCurls,
-    Exercise.pushups,
-    Exercise.squats,
-  };
+  Exercise.bicepCurls,
+  Exercise.tricepExtension,
+  Exercise.pushups,
+  Exercise.benchPress,
+  Exercise.chestFly,
+  Exercise.pullUps,
+  Exercise.latPulldown,
+  Exercise.barbellRow,
+  Exercise.deadlift,
+  Exercise.squats,
+  Exercise.legPress,
+  Exercise.legExtension,
+  Exercise.legCurl,
+  Exercise.calfRaise,
+  Exercise.gluteBridge,
+  Exercise.shoulderPress,
+  Exercise.overheadPress,
+  Exercise.dips,
+  Exercise.plank,
+  Exercise.mountainClimbers,
+  Exercise.burpees,
+};
 
   bool get isAvailable => _available.contains(this);
 

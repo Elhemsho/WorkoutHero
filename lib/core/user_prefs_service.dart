@@ -1,15 +1,12 @@
-import 'package:shared_preferences/shared_preferences.dart';
-import 'user_scope.dart';
+import '../../../core/supabase_kv.dart';
 
 class UserPrefsService {
   static Future<bool> isOnboarded() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(UserScope.key('onboarded')) ?? false;
+    return await SupabaseKV.getBool('onboarded') ?? false;
   }
 
   static Future<void> setOnboarded() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(UserScope.key('onboarded'), true);
+    await SupabaseKV.setBool('onboarded', true);
   }
 
   static Future<void> saveBodyData({
@@ -18,40 +15,26 @@ class UserPrefsService {
     required String experience,
     required String goal,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(UserScope.key('height_cm'), heightCm);
-    await prefs.setDouble(UserScope.key('weight_kg'), weightKg);
-    await prefs.setString(UserScope.key('experience'), experience);
-    await prefs.setString(UserScope.key('goal'), goal);
+    await SupabaseKV.setDouble('height_cm', heightCm);
+    await SupabaseKV.setDouble('weight_kg', weightKg);
+    await SupabaseKV.setString('experience', experience);
+    await SupabaseKV.setString('goal', goal);
   }
 
   static Future<Map<String, dynamic>> getBodyData() async {
-    final prefs = await SharedPreferences.getInstance();
     return {
-      'heightCm': prefs.getDouble(UserScope.key('height_cm')),
-      'weightKg': prefs.getDouble(UserScope.key('weight_kg')),
-      'experience': prefs.getString(UserScope.key('experience')),
-      'goal': prefs.getString(UserScope.key('goal')),
+      'heightCm': await SupabaseKV.getDouble('height_cm'),
+      'weightKg': await SupabaseKV.getDouble('weight_kg'),
+      'experience': await SupabaseKV.getString('experience'),
+      'goal': await SupabaseKV.getString('goal'),
     };
   }
 
   static Future<bool> getSoundEnabled() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(UserScope.key('sound_enabled')) ?? true;
+    return await SupabaseKV.getBool('sound_enabled') ?? true;
   }
 
   static Future<void> setSoundEnabled(bool enabled) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(UserScope.key('sound_enabled'), enabled);
-  }
-
-  static Future<String> getLanguage() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(UserScope.key('language')) ?? 'de';
-  }
-
-  static Future<void> setLanguage(String lang) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(UserScope.key('language'), lang);
+    await SupabaseKV.setBool('sound_enabled', enabled);
   }
 }

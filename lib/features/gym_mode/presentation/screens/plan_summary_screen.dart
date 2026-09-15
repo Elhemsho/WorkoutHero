@@ -76,7 +76,8 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
   }
 
   Future<void> _saveHistory() async {
-    if (widget.results.isEmpty) return;
+  if (widget.results.isEmpty) return;
+  try {
     await WorkoutHistoryService.add(WorkoutHistoryEntry(
       date: DateTime.now(),
       planId: widget.planId,
@@ -85,7 +86,10 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
       results: widget.results,
       targetReps: widget.targetReps,
     ));
+  } catch (e, st) {
+    debugPrint('FEHLER beim Speichern der Plan-Historie: $e\n$st');
   }
+}
 
   Future<void> _awardCompletionBonus() async {
     final allDone = widget.exercises

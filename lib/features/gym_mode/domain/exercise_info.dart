@@ -4,11 +4,13 @@ class ExerciseInfo {
   final String howTo;
   final String? equipmentNote;
   final String positioningTip;
+  final List<String> demoImages;
 
   const ExerciseInfo({
     required this.howTo,
     this.equipmentNote,
     required this.positioningTip,
+    this.demoImages = const [],
   });
 }
 
@@ -19,6 +21,10 @@ final Map<Exercise, ExerciseInfo> exerciseInfoMap = {
     equipmentNote: 'Kurzhanteln (eine pro Hand) oder eine Langhantel.',
     positioningTip:
         'Steh frontal zur Kamera, etwa 1,5–2m Abstand, sodass beide Arme von Schulter bis Hand sichtbar sind.',
+    demoImages: [
+    'assets/exercise_images/icon.png',
+    'assets/exercise_images/WorkoutHero_Icon.png',
+  ],
   ),
   Exercise.tricepExtension: const ExerciseInfo(
     howTo:
