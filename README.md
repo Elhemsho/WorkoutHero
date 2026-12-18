@@ -56,3 +56,6 @@ Pose-Tracking braucht ein echtes Android-Gerät mit Kamera.
 ---
 
 © 2026 Henrik Seebach
+
+Alle Rechte vorbehalten – der Code ist nur zur Ansicht veröffentlicht, siehe [LICENSE](LICENSE).
+Datenschutzerklärung der App: [docs/index.html](https://henrik-seebach.github.io/WorkoutHero/)
