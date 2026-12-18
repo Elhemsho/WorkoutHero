@@ -199,6 +199,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
       currentWeight: widget.config.weightKg,
       targetReps: widget.config.targetReps,
       sets: _sets,
+      isDual: isDual,
     );
 
     final scaffold = Scaffold(
