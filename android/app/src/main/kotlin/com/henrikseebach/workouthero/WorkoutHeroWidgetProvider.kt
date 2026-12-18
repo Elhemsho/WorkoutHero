@@ -1,4 +1,4 @@
-package com.aeterna.aeterna_gauntlet
+package com.henrikseebach.workouthero
 
 import android.appwidget.AppWidgetManager
 import android.content.Context

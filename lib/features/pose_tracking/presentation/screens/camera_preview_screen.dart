@@ -28,8 +28,7 @@ class CameraPreviewScreen extends StatefulWidget {
   final WorkoutConfig config;
   final WorkoutSession? session;
 
-
-  CameraPreviewScreen({super.key, required this.config, this.session});
+  const CameraPreviewScreen({super.key, required this.config, this.session});
 
   @override
   State<CameraPreviewScreen> createState() => _CameraPreviewScreenState();

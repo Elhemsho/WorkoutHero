@@ -481,7 +481,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       child: ListView.separated(
                         itemCount: _planHistory.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, i) {
                           final entry = _planHistory[i];
                           return _HistoryCard(

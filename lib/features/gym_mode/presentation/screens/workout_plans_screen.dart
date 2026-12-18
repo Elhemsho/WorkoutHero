@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../domain/workout_plan.dart';
-import '../../domain/exercise.dart';
 import 'workout_plan_edit_screen.dart';
-import 'set_config_screen.dart';
 import '../../domain/workout_session.dart';
 import 'plan_progress_screen.dart';
 import '../../../../core/l10n.dart';
@@ -144,7 +142,7 @@ class _WorkoutPlansScreenState extends State<WorkoutPlansScreen> {
                   child: ListView.separated(
                     padding: const EdgeInsets.all(20),
                     itemCount: _plans.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final plan = _plans[index];
                       return Material(
