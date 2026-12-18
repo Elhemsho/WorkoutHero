@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/support_service.dart';
 import '../../domain/exercise.dart';
 import '../../domain/workout_plan.dart';
-import '../../domain/recent_exercises.dart';
 import 'set_config_screen.dart';
 import 'highscore_screen.dart';
 import '../../../../core/l10n.dart';
@@ -28,7 +27,6 @@ class ExerciseSelectScreen extends StatefulWidget {
 class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
   MuscleGroup? _muscleFilter;
   EquipmentType? _equipmentFilter;
-  List<Exercise> _recent = [];
   final _searchCtrl = TextEditingController();
   String _query = '';
 
@@ -73,17 +71,6 @@ class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
     ].join(' ').toLowerCase();
     // Alle eingegebenen Wörter müssen vorkommen
     return q.split(RegExp(r'\s+')).every(haystack.contains);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _loadRecent();
-  }
-
-  Future<void> _loadRecent() async {
-    final recent = await RecentExercisesService.getRecent();
-    if (mounted) setState(() => _recent = recent);
   }
 
   int get _activeFilterCount =>

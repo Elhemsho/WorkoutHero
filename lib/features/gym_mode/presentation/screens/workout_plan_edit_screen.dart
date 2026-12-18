@@ -37,9 +37,9 @@ class _WorkoutPlanEditScreenState extends State<WorkoutPlanEditScreen> {
     await WorkoutPlanService.updatePlan(_plan!);
   }
 
+  // onReorderItem liefert newIndex schon passend (ohne -1-Korrektur)
   void _reorder(int oldIndex, int newIndex) {
     setState(() {
-      if (newIndex > oldIndex) newIndex--;
       final item = _plan!.exercises.removeAt(oldIndex);
       _plan!.exercises.insert(newIndex, item);
     });
@@ -228,7 +228,7 @@ class _WorkoutPlanEditScreenState extends State<WorkoutPlanEditScreen> {
                   : ReorderableListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       itemCount: _plan!.exercises.length,
-                      onReorder: _reorder,
+                      onReorderItem: _reorder,
                       itemBuilder: (context, index) {
                         final exercise = _plan!.exercises[index];
                         return Container(

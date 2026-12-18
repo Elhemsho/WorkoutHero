@@ -1,4 +1,4 @@
-package com.aeterna.aeterna_gauntlet
+package com.henrikseebach.workouthero
 
 import io.flutter.embedding.android.FlutterActivity
 

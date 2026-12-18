@@ -10,6 +10,7 @@ import '../../../auth/presentation/screens/change_email_screen.dart';
 import '../../../auth/presentation/screens/change_password_screen.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../../legal/privacy_policy_screen.dart';
+import '../../../legal/impressum_screen.dart';
 import '../../../onboarding/presentation/screens/intro_tour_screen.dart';
 import '../../../../core/l10n.dart';
 
@@ -467,7 +468,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                           secondary: const Icon(Icons.volume_up_outlined, color: Colors.white70),
                           title: const Text('Sounds', style: TextStyle(color: Colors.white)),
                           value: _soundEnabled,
-                          activeColor: const Color(0xFF8E2DE2),
+                          activeThumbColor: const Color(0xFF8E2DE2),
                           onChanged: _toggleSound,
                         ),
                         const Divider(color: Colors.white12, height: 1),
@@ -480,7 +481,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                                   : t('Aus – Reps selbst eintragen', 'Off – log reps yourself'),
                               style: const TextStyle(color: Colors.white38, fontSize: 12)),
                           value: _cameraTracking,
-                          activeColor: const Color(0xFF8E2DE2),
+                          activeThumbColor: const Color(0xFF8E2DE2),
                           onChanged: _toggleCamera,
                         ),
                         const Divider(color: Colors.white12, height: 1),
@@ -489,7 +490,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                           title: Text(t('Erinnerungen', 'Reminders'), style: TextStyle(color: Colors.white)),
                           subtitle: Text(t('Wochenziel & Streak', 'Weekly goal & streak'), style: TextStyle(color: Colors.white38, fontSize: 12)),
                           value: _reminders,
-                          activeColor: const Color(0xFF8E2DE2),
+                          activeThumbColor: const Color(0xFF8E2DE2),
                           onChanged: _toggleReminders,
                         ),
                         const Divider(color: Colors.white12, height: 1),
@@ -556,6 +557,14 @@ class _SettingsScreenState extends State<SettingsScreen>
                           trailing: const Icon(Icons.chevron_right, color: Colors.white38),
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(
                               builder: (_) => const PrivacyPolicyScreen())),
+                        ),
+                        const Divider(color: Colors.white12, height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.info_outline, color: Colors.white70),
+                          title: Text(t('Impressum', 'Legal notice'), style: const TextStyle(color: Colors.white)),
+                          trailing: const Icon(Icons.chevron_right, color: Colors.white38),
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => const ImpressumScreen())),
                         ),
                       ],
                     ),
