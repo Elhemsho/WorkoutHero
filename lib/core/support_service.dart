@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'l10n.dart';
 
 /// Kontakt / Feedback. Nachrichten landen in Supabase in der Tabelle
 /// `user_messages` (Dashboard → Table Editor).
@@ -74,10 +75,10 @@ class SupportService {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Abbrechen')),
+              child: Text(t('Abbrechen', 'Cancel'))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, controller.text),
-              child: const Text('Senden')),
+              child: Text(t('Senden', 'Send'))),
         ],
       ),
     );
@@ -86,12 +87,12 @@ class SupportService {
     try {
       await send(type: type, message: text);
       messenger.showSnackBar(
-          const SnackBar(content: Text('Danke! Deine Nachricht wurde gesendet.')));
+          SnackBar(content: Text(t('Danke! Deine Nachricht wurde gesendet.', 'Thanks! Your message has been sent.'))));
       return true;
     } catch (e) {
-      debugPrint('Senden fehlgeschlagen: $e');
-      messenger.showSnackBar(const SnackBar(
-          content: Text('Senden fehlgeschlagen. Bitte später nochmal versuchen.')));
+      debugPrint(t('Senden fehlgeschlagen: $e', 'Sending failed: $e'));
+      messenger.showSnackBar(SnackBar(
+          content: Text(t('Senden fehlgeschlagen. Bitte später nochmal versuchen.', 'Sending failed. Please try again later.'))));
       return false;
     }
   }
@@ -100,7 +101,7 @@ class SupportService {
     await Clipboard.setData(const ClipboardData(text: supportEmail));
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('E-Mail-Adresse kopiert')));
+          SnackBar(content: Text(t('E-Mail-Adresse kopiert', 'Email address copied'))));
     }
   }
 }

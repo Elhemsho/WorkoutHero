@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/l10n.dart';
 
 class RepCounterOverlay extends StatelessWidget {
   final int reps;
@@ -60,8 +61,8 @@ class RepCounterOverlay extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'REPS',
+          Text(
+            t('REPS', 'REPS'),
             style: TextStyle(
               fontSize: 11,
               letterSpacing: 2,

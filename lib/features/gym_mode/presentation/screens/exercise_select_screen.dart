@@ -5,6 +5,7 @@ import '../../domain/workout_plan.dart';
 import '../../domain/recent_exercises.dart';
 import 'set_config_screen.dart';
 import 'highscore_screen.dart';
+import '../../../../core/l10n.dart';
 
 IconData _equipmentIcon(EquipmentType type) {
   switch (type) {
@@ -28,6 +29,51 @@ class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
   MuscleGroup? _muscleFilter;
   EquipmentType? _equipmentFilter;
   List<Exercise> _recent = [];
+  final _searchCtrl = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  /// Deutsche Suchbegriffe, damit z.B. "Kniebeuge" Squats findet.
+  static const _aliases = {
+    Exercise.bicepCurls: 'bizeps curls hantel',
+    Exercise.tricepExtension: 'trizeps strecken',
+    Exercise.pushups: 'liegestütze liegestütz',
+    Exercise.benchPress: 'bankdrücken',
+    Exercise.chestFly: 'butterfly fliegende',
+    Exercise.pullUps: 'klimmzüge klimmzug',
+    Exercise.latPulldown: 'latzug',
+    Exercise.barbellRow: 'rudern langhantelrudern',
+    Exercise.deadlift: 'kreuzheben',
+    Exercise.squats: 'kniebeugen kniebeuge',
+    Exercise.legPress: 'beinpresse',
+    Exercise.legExtension: 'beinstrecker',
+    Exercise.legCurl: 'beinbeuger',
+    Exercise.calfRaise: 'wadenheben',
+    Exercise.gluteBridge: 'hüftheben beckenheben',
+    Exercise.shoulderPress: 'schulterdrücken',
+    Exercise.overheadPress: 'überkopfdrücken military press',
+    Exercise.dips: 'barrenstütz',
+    Exercise.plank: 'unterarmstütz',
+    Exercise.mountainClimbers: 'bergsteiger',
+    Exercise.burpees: 'liegestützsprung',
+  };
+
+  bool _matches(Exercise e) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    final haystack = [
+      e.label,
+      _aliases[e] ?? '',
+      ...e.muscleGroups.map((m) => m.label),
+    ].join(' ').toLowerCase();
+    // Alle eingegebenen Wörter müssen vorkommen
+    return q.split(RegExp(r'\s+')).every(haystack.contains);
+  }
 
   @override
   void initState() {
@@ -85,12 +131,12 @@ class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
                                 tempEquipment = null;
                               });
                             },
-                            child: const Text('Zurücksetzen'),
+                            child: Text(t('Zurücksetzen', 'Reset')),
                           ),
                         ],
                       ),
                       const SizedBox(height: 16),
-                      const Text('MUSKELGRUPPE',
+                      Text(t('MUSKELGRUPPE', 'MUSCLE GROUP'),
                           style: TextStyle(
                               color: Colors.white38,
                               fontSize: 11,
@@ -111,7 +157,7 @@ class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
                         }).toList(),
                       ),
                       const SizedBox(height: 20),
-                      const Text('ÜBUNGSART',
+                      Text(t('ÜBUNGSART', 'EXERCISE TYPE'),
                           style: TextStyle(
                               color: Colors.white38,
                               fontSize: 11,
@@ -124,9 +170,9 @@ class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
                         children: EquipmentType.values.map((e) {
                           final active = tempEquipment == e;
                           final label = switch (e) {
-                            EquipmentType.bodyweight => 'Körpergewicht',
-                            EquipmentType.freeWeight => 'Freihantel',
-                            EquipmentType.machine => 'Gerät',
+                            EquipmentType.bodyweight => t('Körpergewicht', 'Bodyweight'),
+                            EquipmentType.freeWeight => t('Freihantel', 'Free weight'),
+                            EquipmentType.machine => t('Gerät', 'Machine'),
                           };
                           return _SheetChip(
                             label: label,
@@ -163,7 +209,7 @@ class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
             borderRadius: BorderRadius.circular(14),
           ),
         ),
-        child: const Text('Anwenden',
+        child: Text(t('Anwenden', 'Apply'),
             style: TextStyle(fontWeight: FontWeight.bold)),
       ),
     ),
@@ -181,18 +227,58 @@ class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
     final filtered = Exercise.values
         .where((e) =>
             (_muscleFilter == null || e.muscleGroups.contains(_muscleFilter)) &&
-            (_equipmentFilter == null || e.equipmentType == _equipmentFilter))
+            (_equipmentFilter == null || e.equipmentType == _equipmentFilter) &&
+            _matches(e))
         .toList();
 
     return Scaffold(
       backgroundColor: const Color(0xFF0D0D12),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: const Text('Übungen'),
+        title: Text(t('Übungen', 'Exercises')),
       ),
       body: SafeArea(
         child: Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              child: TextField(
+                controller: _searchCtrl,
+                onChanged: (v) => setState(() => _query = v),
+                textInputAction: TextInputAction.search,
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  hintText: t('Übung suchen …', 'Search exercise …'),
+                  hintStyle: const TextStyle(color: Colors.white38),
+                  prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.close, color: Colors.white38, size: 18),
+                          onPressed: () => setState(() {
+                            _searchCtrl.clear();
+                            _query = '';
+                          }),
+                        ),
+                  filled: true,
+                  fillColor: const Color(0xFF17171F),
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Colors.white12),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Colors.white12),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFF8E2DE2)),
+                  ),
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
@@ -218,8 +304,8 @@ class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
                               const SizedBox(width: 10),
                               Text(
                                 _activeFilterCount == 0
-                                    ? 'Alle Übungen'
-                                    : '$_activeFilterCount Filter aktiv',
+                                    ? t('Alle Übungen', 'All exercises')
+                                    : t('$_activeFilterCount Filter aktiv', '$_activeFilterCount filters active'),
                                 style: const TextStyle(
                                     color: Colors.white70, fontSize: 13),
                               ),
@@ -245,6 +331,7 @@ class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
             const SizedBox(height: 16),
             Expanded(
               child: ListView.separated(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                 itemCount: filtered.length + 1,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -252,18 +339,30 @@ class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
                   if (index == filtered.length) {
                     return Padding(
                       padding: const EdgeInsets.only(top: 10),
-                      child: OutlinedButton.icon(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (filtered.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16, top: 20),
+                              child: Text(
+                                t('Keine Übung gefunden.', 'No exercise found.'),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Colors.white54),
+                              ),
+                            ),
+                          OutlinedButton.icon(
                         onPressed: () => SupportService.showMessageDialog(
                           context,
                           type: 'exercise_request',
-                          title: 'Übung anfragen',
+                          title: t('Übung anfragen', 'Request exercise'),
                           intro:
-                              'Dir fehlt eine Übung? Schreib kurz, welche – wir nehmen sie in die App auf.',
-                          hint: 'z.B. Hip Thrust mit Langhantel',
+                              t('Dir fehlt eine Übung? Schreib kurz, welche – wir nehmen sie in die App auf.', 'Missing an exercise? Tell us which one – we\'ll add it to the app.'),
+                          hint: t('z.B. Hip Thrust mit Langhantel', 'e.g. barbell hip thrust'),
                         ),
                         icon: const Icon(Icons.add_circle_outline,
                             color: Colors.white70),
-                        label: const Text('Übung fehlt? Jetzt anfragen',
+                        label: Text(t('Übung fehlt? Jetzt anfragen', 'Missing an exercise? Request it'),
                             style: TextStyle(color: Colors.white70)),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: Colors.white24),
@@ -271,6 +370,8 @@ class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14)),
                         ),
+                      ),
+                        ],
                       ),
                     );
                   }
@@ -464,7 +565,7 @@ Future<void> _addToPlan(BuildContext context, Exercise exercise) async {
 
   if (plans.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Erstell zuerst einen Trainingsplan.')),
+      SnackBar(content: Text(t('Erstell zuerst einen Trainingsplan.', 'Create a workout plan first.'))),
     );
     return;
   }
@@ -476,7 +577,7 @@ Future<void> _addToPlan(BuildContext context, Exercise exercise) async {
       insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
       contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      title: Text('${exercise.label} hinzufügen zu…',
+      title: Text(t('${exercise.label} hinzufügen zu…', 'Add ${exercise.label} to…'),
           style: const TextStyle(color: Colors.white, fontSize: 16)),
       content: SizedBox(
         width: double.maxFinite,
@@ -489,7 +590,7 @@ Future<void> _addToPlan(BuildContext context, Exercise exercise) async {
                 contentPadding: EdgeInsets.zero,
                 title: Text(plans[i].name,
                     style: const TextStyle(color: Colors.white)),
-                subtitle: Text('${plans[i].exercises.length} Übungen',
+                subtitle: Text(t('${plans[i].exercises.length} Übungen', '${plans[i].exercises.length} exercises'),
                     style:
                         const TextStyle(color: Colors.white38, fontSize: 12)),
                 onTap: () => Navigator.pop(ctx, plans[i]),
@@ -503,7 +604,7 @@ Future<void> _addToPlan(BuildContext context, Exercise exercise) async {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('Abbrechen'),
+          child: Text(t('Abbrechen', 'Cancel')),
         ),
       ],
     ),
@@ -517,20 +618,20 @@ Future<void> _addToPlan(BuildContext context, Exercise exercise) async {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF17171F),
-        title: const Text('Nochmal hinzufügen?',
+        title: Text(t('Nochmal hinzufügen?', 'Add again?'),
             style: TextStyle(color: Colors.white)),
         content: Text(
-          '"${exercise.label}" ist bereits in "${selected.name}". Trotzdem nochmal hinzufügen?',
+          t('"${exercise.label}" ist bereits in "${selected.name}". Trotzdem nochmal hinzufügen?', '"${exercise.label}" is already in "${selected.name}". Add it again anyway?'),
           style: const TextStyle(color: Colors.white70),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Abbrechen'),
+            child: Text(t('Abbrechen', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Hinzufügen'),
+            child: Text(t('Hinzufügen', 'Add')),
           ),
         ],
       ),
@@ -542,7 +643,7 @@ Future<void> _addToPlan(BuildContext context, Exercise exercise) async {
   await WorkoutPlanService.addExerciseToPlan(selected.id, exercise);
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Zu "${selected.name}" hinzugefügt')),
+      SnackBar(content: Text(t('Zu "${selected.name}" hinzugefügt', 'Added to "${selected.name}"'))),
     );
   }
 }

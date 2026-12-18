@@ -5,8 +5,11 @@ import '../../../../core/auth_gate.dart';
 import '../../../../core/home_widget_service.dart';
 import '../../../../core/support_service.dart';
 import '../../../../core/notification_service.dart';
+import '../../../../core/camera_access.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../../../legal/privacy_policy_screen.dart';
 import '../../../onboarding/presentation/screens/intro_tour_screen.dart';
+import '../../../../core/l10n.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -15,9 +18,12 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
   bool _soundEnabled = true;
   bool _reminders = true;
+  bool _cameraTracking = true;
+  bool _awaitingCameraSettings = false;
   bool _deleting = false;
   Map<String, dynamic> _bodyData = {};
   bool _loaded = false;
@@ -25,17 +31,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
   }
 
   Future<void> _load() async {
     final sound = await UserPrefsService.getSoundEnabled();
     final reminders = await UserPrefsService.getRemindersEnabled();
+    final camera = await CameraAccess.canTrack();
     final body = await UserPrefsService.getBodyData();
     if (mounted) {
       setState(() {
         _soundEnabled = sound;
         _reminders = reminders;
+        _cameraTracking = camera;
         _bodyData = body;
         _loaded = true;
       });
@@ -52,9 +61,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final ok = await NotificationService.requestPermission();
       if (!ok) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(
-                  'Benachrichtigungen sind blockiert. Erlaube sie in den Handy-Einstellungen.')));
+                  t('Benachrichtigungen sind blockiert. Erlaube sie in den Handy-Einstellungen.', 'Notifications are blocked. Allow them in your phone settings.'))));
         }
         return;
       }
@@ -63,6 +72,67 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     await UserPrefsService.setRemindersEnabled(value);
     setState(() => _reminders = value);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Zurück aus den Handy-Einstellungen → Kamera-Status neu prüfen.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    () async {
+      // Kam der Nutzer aus den Handy-Einstellungen und hat die Kamera erlaubt → Tracking an
+      if (_awaitingCameraSettings && await Permission.camera.isGranted) {
+        await CameraAccess.setEnabledPref(true);
+      }
+      _awaitingCameraSettings = false;
+      final v = await CameraAccess.canTrack();
+      if (mounted) setState(() => _cameraTracking = v);
+    }();
+  }
+
+  Future<void> _toggleCamera(bool value) async {
+    if (!value) {
+      await CameraAccess.setEnabledPref(false);
+      setState(() => _cameraTracking = false);
+      return;
+    }
+    var granted = await CameraAccess.request();
+    if (!granted && await CameraAccess.isPermanentlyDenied() && mounted) {
+      // Android fragt nicht mehr nach → Nutzer muss es in den Handy-Einstellungen erlauben
+      final open = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: const Color(0xFF17171F),
+          title: Text(t('Kamera blockiert', 'Camera blocked'),
+              style: const TextStyle(color: Colors.white)),
+          content: Text(
+            t('Die Kamera ist für Workout Hero gesperrt. Erlaube sie in den Handy-Einstellungen unter Berechtigungen → Kamera.',
+                'The camera is blocked for Workout Hero. Allow it in your phone settings under Permissions → Camera.'),
+            style: const TextStyle(color: Colors.white70),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(t('Abbrechen', 'Cancel'))),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(t('Einstellungen öffnen', 'Open settings'))),
+          ],
+        ),
+      );
+      if (open == true) {
+        _awaitingCameraSettings = true;
+        await CameraAccess.openSettings();
+      }
+      return; // Status wird beim nächsten Öffnen der Einstellungen neu geprüft
+    }
+    await CameraAccess.setEnabledPref(granted);
+    if (mounted) setState(() => _cameraTracking = granted);
   }
 
   Future<void> _goToLogin() async {
@@ -80,20 +150,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
           backgroundColor: const Color(0xFF17171F),
-          title: const Text('Konto löschen?',
+          title: Text(t('Konto löschen?', 'Delete account?'),
               style: TextStyle(color: Colors.white)),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Dein Konto und alle Daten (Pläne, Trainings, XP, Badges, Freunde) werden endgültig gelöscht. '
-                  'Das kann nicht rückgängig gemacht werden.',
+                Text(
+                  t('Dein Konto und alle Daten (Pläne, Trainings, XP, Badges, Freunde) werden endgültig gelöscht. '
+                  'Das kann nicht rückgängig gemacht werden.', 'Your account and all data (plans, workouts, XP, badges, friends) will be permanently deleted. ' 'This cannot be undone.'),
                   style: TextStyle(color: Colors.white70),
                 ),
                 const SizedBox(height: 16),
-                const Text('Tippe LÖSCHEN zur Bestätigung:',
+                Text(t('Tippe LÖSCHEN zur Bestätigung:', 'Type DELETE to confirm:'),
                     style: TextStyle(color: Colors.white54, fontSize: 12)),
                 TextField(
                   controller: ctrl,
@@ -106,19 +176,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Abbrechen')),
+                child: Text(t('Abbrechen', 'Cancel'))),
             TextButton(
-              onPressed: ctrl.text.trim().toUpperCase() == 'LÖSCHEN'
+              onPressed: ctrl.text.trim().toUpperCase() == t('LÖSCHEN', 'DELETE')
                   ? () => Navigator.pop(ctx, true)
                   : null,
-              child: const Text('Endgültig löschen',
+              child: Text(t('Endgültig löschen', 'Delete permanently'),
                   style: TextStyle(color: Colors.redAccent)),
             ),
           ],
         ),
       ),
     );
-    ctrl.dispose();
     if (confirmed != true) return;
 
     setState(() => _deleting = true);
@@ -131,13 +200,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       } catch (_) {} // Session ist nach dem Löschen ungültig
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Dein Konto wurde gelöscht.')));
+          SnackBar(content: Text(t('Dein Konto wurde gelöscht.', 'Your account has been deleted.'))));
       await _goToLogin();
     } catch (_) {
       if (!mounted) return;
       setState(() => _deleting = false);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Löschen fehlgeschlagen. Bitte versuch es später nochmal.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(t('Löschen fehlgeschlagen. Bitte versuch es später nochmal.', 'Deletion failed. Please try again later.'))));
     }
   }
 
@@ -146,25 +215,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF17171F),
-        title: const Text('Sprache', style: TextStyle(color: Colors.white)),
+        title: Text(t('Sprache', 'Language'), style: TextStyle(color: Colors.white)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              title: const Text('Deutsch', style: TextStyle(color: Colors.white)),
-              trailing: const Icon(Icons.check, color: Colors.cyanAccent),
-              onTap: () => Navigator.pop(ctx),
-            ),
-            ListTile(
-              title: const Text('English', style: TextStyle(color: Colors.white38)),
-              subtitle: const Text('Bald verfügbar', style: TextStyle(color: Colors.white24, fontSize: 11)),
-              onTap: () {
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Englisch ist noch nicht verfügbar.')),
-                );
-              },
-            ),
+            for (final (code, name) in const [('de', 'Deutsch'), ('en', 'English')])
+              ListTile(
+                title: Text(name, style: const TextStyle(color: Colors.white)),
+                trailing: L10n.lang.value == code
+                    ? const Icon(Icons.check, color: Colors.cyanAccent)
+                    : null,
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  if (L10n.lang.value == code) return;
+                  await L10n.set(code);
+                  // Oberfläche neu aufbauen (wie nach dem Login), damit alle Texte wechseln
+                  await _goToLogin();
+                },
+              ),
           ],
         ),
       ),
@@ -191,13 +259,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           decoration: InputDecoration(suffixText: suffix, suffixStyle: const TextStyle(color: Colors.white54)),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('Abbrechen', 'Cancel'))),
           TextButton(
             onPressed: () {
               final parsed = double.tryParse(controller.text.replaceAll(',', '.'));
               Navigator.pop(ctx, parsed);
             },
-            child: const Text('Speichern'),
+            child: Text(t('Speichern', 'Save')),
           ),
         ],
       ),
@@ -209,14 +277,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _editHeight() => _editSingleValue(
-        title: 'Größe',
+        title: t('Größe', 'Height'),
         suffix: 'cm',
         currentValue: _bodyData['heightCm'] as double?,
         onSave: UserPrefsService.setHeight,
       );
 
   void _editWeight() => _editSingleValue(
-        title: 'Gewicht',
+        title: t('Gewicht', 'Weight'),
         suffix: 'kg',
         currentValue: _bodyData['weightKg'] as double?,
         onSave: UserPrefsService.setWeight,
@@ -228,14 +296,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (ctx) => SimpleDialog(
         backgroundColor: const Color(0xFF17171F),
-        title: const Text('Geschlecht', style: TextStyle(color: Colors.white)),
+        title: Text(t('Geschlecht', 'Gender'), style: TextStyle(color: Colors.white)),
         children: [
           for (final g in genderOptions)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(ctx, g),
               child: Row(
                 children: [
-                  Expanded(child: Text(g, style: const TextStyle(color: Colors.white))),
+                  Expanded(child: Text(L10n.value(g), style: const TextStyle(color: Colors.white))),
                   if (g == current) const Icon(Icons.check, color: Colors.cyanAccent, size: 18),
                 ],
               ),
@@ -256,11 +324,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           backgroundColor: const Color(0xFF17171F),
-          title: const Text('Wochenziel', style: TextStyle(color: Colors.white)),
+          title: Text(t('Wochenziel', 'Weekly goal'), style: TextStyle(color: Colors.white)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Trainings pro Woche', style: TextStyle(color: Colors.white54, fontSize: 12)),
+              Text(t('Trainings pro Woche', 'Workouts per week'), style: TextStyle(color: Colors.white54, fontSize: 12)),
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -284,8 +352,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Abbrechen')),
-            TextButton(onPressed: () => Navigator.pop(ctx, selected), child: const Text('Speichern')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(t('Abbrechen', 'Cancel'))),
+            TextButton(onPressed: () => Navigator.pop(ctx, selected), child: Text(t('Speichern', 'Save'))),
           ],
         ),
       ),
@@ -304,7 +372,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       backgroundColor: const Color(0xFF0D0D12),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: const Text('Einstellungen'),
+        title: Text(t('Einstellungen', 'Settings')),
       ),
       body: SafeArea(
         child: !_loaded
@@ -312,7 +380,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             : ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
-                  const Text('KONTO',
+                  Text(t('KONTO', 'ACCOUNT'),
                       style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 10),
                   Container(
@@ -325,10 +393,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _InfoRow(label: 'E-Mail', value: user?.email ?? 'Unbekannt'),
+                        _InfoRow(label: t('E-Mail', 'Email'), value: user?.email ?? t('Unbekannt', 'Unknown')),
                         const Divider(color: Colors.white12, height: 24),
                         _EditableInfoRow(
-                          label: 'Größe',
+                          label: t('Größe', 'Height'),
                           value: _bodyData['heightCm'] != null
                               ? '${(_bodyData['heightCm'] as double).toStringAsFixed(0)} cm'
                               : '—',
@@ -336,7 +404,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         const SizedBox(height: 10),
                         _EditableInfoRow(
-                          label: 'Gewicht',
+                          label: t('Gewicht', 'Weight'),
                           value: _bodyData['weightKg'] != null
                               ? '${(_bodyData['weightKg'] as double).toStringAsFixed(0)} kg'
                               : '—',
@@ -344,14 +412,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         const SizedBox(height: 10),
                         _EditableInfoRow(
-                          label: 'Geschlecht',
-                          value: (_bodyData['gender'] as String?) ?? '—',
+                          label: t('Geschlecht', 'Gender'),
+                          value: L10n.value(_bodyData['gender'] as String?),
                           onEdit: _editGender,
                         ),
                         const SizedBox(height: 10),
                         _EditableInfoRow(
-                          label: 'Wochenziel',
-                          value: '${_bodyData['weeklyGoal'] ?? UserPrefsService.defaultWeeklyGoal}× pro Woche',
+                          label: t('Wochenziel', 'Weekly goal'),
+                          value: t('${_bodyData['weeklyGoal'] ?? UserPrefsService.defaultWeeklyGoal}× pro Woche', '${_bodyData['weeklyGoal'] ?? UserPrefsService.defaultWeeklyGoal}× per week'),
                           onEdit: _editWeeklyGoal,
                         ),
                       ],
@@ -361,18 +429,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const Text('APP',
                       style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 10),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF17171F),
+                  // Material statt Container, damit ListTile-Klickeffekte sichtbar sind
+                  Material(
+                    color: const Color(0xFF17171F),
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white12),
+                      side: const BorderSide(color: Colors.white12),
                     ),
                     child: Column(
                       children: [
                         ListTile(
                           leading: const Icon(Icons.language, color: Colors.white70),
-                          title: const Text('Sprache', style: TextStyle(color: Colors.white)),
-                          trailing: const Text('Deutsch', style: TextStyle(color: Colors.white38)),
+                          title: Text(t('Sprache', 'Language'), style: TextStyle(color: Colors.white)),
+                          trailing: Text(t('Deutsch', 'English'), style: TextStyle(color: Colors.white38)),
                           onTap: _showLanguageDialog,
                         ),
                         const Divider(color: Colors.white12, height: 1),
@@ -385,9 +455,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         const Divider(color: Colors.white12, height: 1),
                         SwitchListTile(
+                          secondary: const Icon(Icons.videocam_outlined, color: Colors.white70),
+                          title: Text(t('Kamera-Tracking', 'Camera tracking'), style: const TextStyle(color: Colors.white)),
+                          subtitle: Text(
+                              _cameraTracking
+                                  ? t('Wiederholungen automatisch zählen', 'Count reps automatically')
+                                  : t('Aus – Reps selbst eintragen', 'Off – log reps yourself'),
+                              style: const TextStyle(color: Colors.white38, fontSize: 12)),
+                          value: _cameraTracking,
+                          activeColor: const Color(0xFF8E2DE2),
+                          onChanged: _toggleCamera,
+                        ),
+                        const Divider(color: Colors.white12, height: 1),
+                        SwitchListTile(
                           secondary: const Icon(Icons.notifications_none, color: Colors.white70),
-                          title: const Text('Erinnerungen', style: TextStyle(color: Colors.white)),
-                          subtitle: const Text('Wochenziel & Streak', style: TextStyle(color: Colors.white38, fontSize: 12)),
+                          title: Text(t('Erinnerungen', 'Reminders'), style: TextStyle(color: Colors.white)),
+                          subtitle: Text(t('Wochenziel & Streak', 'Weekly goal & streak'), style: TextStyle(color: Colors.white38, fontSize: 12)),
                           value: _reminders,
                           activeColor: const Color(0xFF8E2DE2),
                           onChanged: _toggleReminders,
@@ -395,7 +478,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         const Divider(color: Colors.white12, height: 1),
                         ListTile(
                           leading: const Icon(Icons.school_outlined, color: Colors.white70),
-                          title: const Text('App-Einführung', style: TextStyle(color: Colors.white)),
+                          title: Text(t('App-Einführung', 'App introduction'), style: TextStyle(color: Colors.white)),
                           trailing: const Icon(Icons.chevron_right, color: Colors.white38),
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(
                               builder: (_) => const IntroTourScreen(fromSettings: true))),
@@ -407,42 +490,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const Text('SUPPORT',
                       style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 10),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF17171F),
+                  // Material statt Container, damit ListTile-Klickeffekte sichtbar sind
+                  Material(
+                    color: const Color(0xFF17171F),
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white12),
+                      side: const BorderSide(color: Colors.white12),
                     ),
                     child: Column(
                       children: [
                         ListTile(
                           leading: const Icon(Icons.chat_bubble_outline, color: Colors.white70),
-                          title: const Text('Feedback senden', style: TextStyle(color: Colors.white)),
-                          subtitle: const Text('Ideen, Lob oder Kritik', style: TextStyle(color: Colors.white38, fontSize: 12)),
+                          title: Text(t('Feedback senden', 'Send feedback'), style: TextStyle(color: Colors.white)),
+                          subtitle: Text(t('Ideen, Lob oder Kritik', 'Ideas, praise or criticism'), style: TextStyle(color: Colors.white38, fontSize: 12)),
                           onTap: () => SupportService.showMessageDialog(
                             context,
                             type: 'feedback',
                             title: 'Feedback',
-                            hint: 'Was können wir besser machen?',
+                            hint: t('Was können wir besser machen?', 'What can we do better?'),
                           ),
                         ),
                         const Divider(color: Colors.white12, height: 1),
                         ListTile(
                           leading: const Icon(Icons.bug_report_outlined, color: Colors.white70),
-                          title: const Text('Problem melden', style: TextStyle(color: Colors.white)),
-                          subtitle: const Text('Etwas funktioniert nicht?', style: TextStyle(color: Colors.white38, fontSize: 12)),
+                          title: Text(t('Problem melden', 'Report a problem'), style: TextStyle(color: Colors.white)),
+                          subtitle: Text(t('Etwas funktioniert nicht?', 'Something not working?'), style: TextStyle(color: Colors.white38, fontSize: 12)),
                           onTap: () => SupportService.showMessageDialog(
                             context,
                             type: 'bug',
-                            title: 'Problem melden',
-                            intro: 'Beschreib kurz, was passiert ist und bei welcher Übung bzw. welchem Bildschirm.',
-                            hint: 'z.B. Squats werden nicht gezählt, wenn …',
+                            title: t('Problem melden', 'Report a problem'),
+                            intro: t('Beschreib kurz, was passiert ist und bei welcher Übung bzw. welchem Bildschirm.', 'Briefly describe what happened and on which exercise or screen.'),
+                            hint: t('z.B. Squats werden nicht gezählt, wenn …', 'e.g. squats aren\'t counted when …'),
                           ),
                         ),
                         const Divider(color: Colors.white12, height: 1),
                         ListTile(
                           leading: const Icon(Icons.mail_outline, color: Colors.white70),
-                          title: const Text('Kontakt', style: TextStyle(color: Colors.white)),
+                          title: Text(t('Kontakt', 'Contact'), style: TextStyle(color: Colors.white)),
                           subtitle: const Text(SupportService.supportEmail, style: TextStyle(color: Colors.white38, fontSize: 12)),
                           trailing: const Icon(Icons.copy, color: Colors.white38, size: 18),
                           onTap: () => SupportService.copyEmail(context),
@@ -450,7 +535,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         const Divider(color: Colors.white12, height: 1),
                         ListTile(
                           leading: const Icon(Icons.privacy_tip_outlined, color: Colors.white70),
-                          title: const Text('Datenschutz', style: TextStyle(color: Colors.white)),
+                          title: Text(t('Datenschutz', 'Privacy'), style: TextStyle(color: Colors.white)),
                           trailing: const Icon(Icons.chevron_right, color: Colors.white38),
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(
                               builder: (_) => const PrivacyPolicyScreen())),
@@ -475,7 +560,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         await _goToLogin();
                       },
                       icon: const Icon(Icons.logout, color: Colors.redAccent),
-                      label: const Text('Abmelden', style: TextStyle(color: Colors.redAccent)),
+                      label: Text(t('Abmelden', 'Log out'), style: TextStyle(color: Colors.redAccent)),
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: Colors.redAccent),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -493,7 +578,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.delete_forever_outlined,
                               color: Colors.white38, size: 18),
-                      label: const Text('Konto löschen',
+                      label: Text(t('Konto löschen', 'Delete account'),
                           style: TextStyle(color: Colors.white38)),
                     ),
                   ),

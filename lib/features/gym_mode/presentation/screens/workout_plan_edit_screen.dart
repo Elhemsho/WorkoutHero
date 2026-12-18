@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../domain/workout_plan.dart';
 import '../../domain/exercise.dart';
+import '../../../../core/l10n.dart';
 
 class WorkoutPlanEditScreen extends StatefulWidget {
   final String planId;
@@ -51,20 +52,20 @@ class _WorkoutPlanEditScreenState extends State<WorkoutPlanEditScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF17171F),
-        title: const Text('Übung entfernen?',
+        title: Text(t('Übung entfernen?', 'Remove exercise?'),
             style: TextStyle(color: Colors.white)),
         content: Text(
-          '"${exercise.label}" aus diesem Plan entfernen?',
+          t('"${exercise.label}" aus diesem Plan entfernen?', 'Remove "${exercise.label}" from this plan?'),
           style: const TextStyle(color: Colors.white70),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Abbrechen'),
+            child: Text(t('Abbrechen', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Entfernen',
+            child: Text(t('Entfernen', 'Remove'),
                 style: TextStyle(color: Colors.redAccent)),
           ),
         ],
@@ -81,18 +82,18 @@ class _WorkoutPlanEditScreenState extends State<WorkoutPlanEditScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF17171F),
-        title: const Text('Plan löschen?',
+        title: Text(t('Plan löschen?', 'Delete plan?'),
             style: TextStyle(color: Colors.white)),
-        content: const Text('Das kann nicht rückgängig gemacht werden.',
+        content: Text(t('Das kann nicht rückgängig gemacht werden.', 'This cannot be undone.'),
             style: TextStyle(color: Colors.white70)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Abbrechen'),
+            child: Text(t('Abbrechen', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Löschen',
+            child: Text(t('Löschen', 'Delete'),
                 style: TextStyle(color: Colors.redAccent)),
           ),
         ],
@@ -114,7 +115,7 @@ class _WorkoutPlanEditScreenState extends State<WorkoutPlanEditScreen> {
           backgroundColor: const Color(0xFF17171F),
           insetPadding:
               const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-          title: const Text('Übungen hinzufügen',
+          title: Text(t('Übungen hinzufügen', 'Add exercises'),
               style: TextStyle(color: Colors.white, fontSize: 16)),
           contentPadding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
           content: SizedBox(
@@ -158,11 +159,11 @@ class _WorkoutPlanEditScreenState extends State<WorkoutPlanEditScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Abbrechen'),
+              child: Text(t('Abbrechen', 'Cancel')),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text('Hinzufügen (${selected.length})'),
+              child: Text(t('Hinzufügen (${selected.length})', 'Add (${selected.length})')),
             ),
           ],
         ),
@@ -188,7 +189,7 @@ class _WorkoutPlanEditScreenState extends State<WorkoutPlanEditScreen> {
       backgroundColor: const Color(0xFF0D0D12),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: const Text('Plan bearbeiten'),
+        title: Text(t('Plan bearbeiten', 'Edit plan')),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
@@ -212,14 +213,14 @@ class _WorkoutPlanEditScreenState extends State<WorkoutPlanEditScreen> {
                     color: Colors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.bold),
-                decoration: const InputDecoration(labelText: 'Plan-Name'),
+                decoration: InputDecoration(labelText: t('Plan-Name', 'Plan name')),
               ),
             ),
             Expanded(
               child: _plan!.exercises.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Text(
-                        'Noch keine Übungen.\nMit dem + oben rechts hinzufügen.',
+                        t('Noch keine Übungen.\nMit dem + oben rechts hinzufügen.', 'No exercises yet.\nAdd some with the + at the top right.'),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.white54),
                       ),

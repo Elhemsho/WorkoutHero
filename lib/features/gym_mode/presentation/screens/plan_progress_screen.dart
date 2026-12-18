@@ -3,6 +3,7 @@ import '../../domain/workout_session.dart';
 import '../../domain/exercise.dart';
 import 'set_config_screen.dart';
 import 'plan_summary_screen.dart';
+import '../../../../core/l10n.dart';
 
 class PlanProgressScreen extends StatelessWidget {
   final WorkoutSession session;
@@ -28,20 +29,20 @@ class PlanProgressScreen extends StatelessWidget {
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: const Color(0xFF17171F),
-      title: const Text('Training wirklich beenden?',
+      title: Text(t('Training wirklich beenden?', 'Really end the workout?'),
           style: TextStyle(color: Colors.white)),
       content: Text(
-        'Noch offen: ${missing.map((e) => e.label).join(", ")}',
+        t('Noch offen: ${missing.map((e) => e.label).join(", ")}', 'Still open: ${missing.map((e) => e.label).join(", ")}'),
         style: const TextStyle(color: Colors.white70),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Abbrechen'),
+          child: Text(t('Abbrechen', 'Cancel')),
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Beenden',
+          child: Text(t('Beenden', 'End'),
               style: TextStyle(color: Colors.redAccent)),
         ),
       ],
@@ -76,7 +77,7 @@ class PlanProgressScreen extends StatelessWidget {
           title: Padding(
             padding: const EdgeInsets.only(top: 14),
             child: Text(
-              session.planName ?? 'Trainingsplan',
+              session.planName ?? t('Trainingsplan', 'Workout plan'),
               overflow: TextOverflow.visible,
               softWrap: true,
               maxLines: 2,
@@ -89,8 +90,8 @@ class PlanProgressScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Wähle die nächste Übung',
+                Text(
+                  t('Wähle die nächste Übung', 'Choose the next exercise'),
                   style: TextStyle(color: Colors.white38, fontSize: 13),
                 ),
                 const SizedBox(height: 14),
@@ -134,8 +135,8 @@ class PlanProgressScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      child: const Text(
-                        'Zurück',
+                      child: Text(
+                        t('Zurück', 'Back'),
                         style: TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 16),
                       ),
@@ -154,8 +155,8 @@ class PlanProgressScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      child: const Text(
-                        'Training beenden',
+                      child: Text(
+                        t('Training beenden', 'End workout'),
                         style: TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 16),
                       ),

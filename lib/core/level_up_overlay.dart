@@ -4,6 +4,7 @@ import '../features/gym_mode/domain/reward_service.dart';
 import '../features/gym_mode/domain/badge_watcher.dart';
 import '../features/gym_mode/domain/badge_service.dart';
 import '../features/gym_mode/domain/workout_history.dart';
+import 'l10n.dart';
 
 /// Ein Popup in der Warteschlange: Level-up oder Badge.
 class _Popup {
@@ -160,7 +161,7 @@ class _LevelUpContent extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 20),
-        const Text('Zum Schließen tippen',
+        Text(t('Zum Schließen tippen', 'Tap to close'),
             style: TextStyle(color: Colors.white38, fontSize: 11)),
       ],
     );
@@ -197,7 +198,7 @@ class _BadgeContent extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            unlock.upgraded ? 'BADGE AUFGESTUFT!' : 'BADGE FREIGESCHALTET!',
+            unlock.upgraded ? t('BADGE AUFGESTUFT!', 'BADGE UPGRADED!') : t('BADGE FREIGESCHALTET!', 'BADGE UNLOCKED!'),
             style: const TextStyle(
                 color: Colors.white,
                 fontSize: 18,
@@ -211,7 +212,7 @@ class _BadgeContent extends StatelessWidget {
                   fontSize: 24,
                   fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
-          Text(unlock.tier,
+          Text(tierLabel(unlock.tier),
               style: TextStyle(
                   color: color, fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
@@ -219,7 +220,7 @@ class _BadgeContent extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white54, fontSize: 13)),
           const SizedBox(height: 20),
-          const Text('Zum Schließen tippen',
+          Text(t('Zum Schließen tippen', 'Tap to close'),
               style: TextStyle(color: Colors.white38, fontSize: 11)),
         ],
       ),

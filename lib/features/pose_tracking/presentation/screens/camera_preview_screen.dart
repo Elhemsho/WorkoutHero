@@ -19,6 +19,8 @@ import '../../../../core/user_prefs_service.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../../../gym_mode/domain/exercise.dart';
 import '../../../gym_mode/presentation/widgets/exercise_info_dialog.dart';
+import '../../../../core/camera_access.dart';
+import '../../../../core/l10n.dart';
 
 enum _WorkoutPhase { idle, countdown, active, resting }
 
@@ -71,6 +73,14 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
   bool _showMotivationPopup = false;
   bool _paused = false;
 
+  /// Ohne Kamera (keine Berechtigung oder in den Einstellungen aus):
+  /// kein Kamerabild, Reps werden per +/- selbst gezählt.
+  bool _manual = false;
+  int _manualReps = 0;
+
+  /// Selbst zählen: ohne Kamera oder bei Übungen ohne Tracking (z.B. Burpees).
+  bool get _countManually =>
+      !_isTimed && (_manual || !_trackingAvailable);
   DateTime? _workoutStartTime;
 
   bool get _isLastSet => _currentSetIndex + 1 >= widget.config.sets;
@@ -95,8 +105,47 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
     UserPrefsService.getSoundEnabled().then((v) {
   if (mounted) setState(() => _soundEnabled = v);
 });
-    _initCamera();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showCameraHintOnce());
+    _setup();
+  }
+
+  Future<void> _setup() async {
+    final canTrack = await CameraAccess.canTrack();
+    if (!mounted) return;
+    if (!canTrack) {
+      setState(() {
+        _manual = true;
+        _initialized = true;
+      });
+      return;
+    }
+    try {
+      await _initCamera();
+    } catch (e) {
+      // Kamera nicht verfügbar → trotzdem trainieren, eben ohne Tracking
+      debugPrint('Kamera-Start fehlgeschlagen: $e');
+      if (mounted) {
+        setState(() {
+          _manual = true;
+          _initialized = true;
+        });
+      }
+      return;
+    }
+    if (mounted) await _showCameraHintOnce();
+  }
+
+  void _changeManual(int delta) {
+    if (_phase != _WorkoutPhase.active || _paused) return;
+    final next = (_manualReps + delta).clamp(0, 999);
+    if (next == _manualReps) return;
+    if (delta > 0) _playRepSound();
+    setState(() {
+      _manualReps = next;
+      if (!_targetReachedThisSet && _manualReps >= widget.config.targetReps) {
+        _targetReachedThisSet = true;
+        if (_isLastSet) _showMotivationPopup = true;
+      }
+    });
   }
 
   /// Einmaliger Hinweis vor der allerersten Übung.
@@ -107,24 +156,24 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF17171F),
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.videocam_outlined, color: Colors.cyanAccent),
             SizedBox(width: 10),
-            Text('Kurz vorab', style: TextStyle(color: Colors.white)),
+            Text(t('Kurz vorab', 'Quick note'), style: TextStyle(color: Colors.white)),
           ],
         ),
-        content: const Text(
-          '• Die Kamera erkennt deine Bewegungen nur auf deinem Handy – es wird nichts aufgenommen oder hochgeladen.\n\n'
+        content: Text(
+          t('• Die Kamera erkennt deine Bewegungen nur auf deinem Handy – es wird nichts aufgenommen oder hochgeladen.\n\n'
           '• Stell das Handy stabil auf, sodass dein ganzer Körper im Bild ist.\n\n'
           '• Über das ? oben rechts siehst du, ob von vorne oder von der Seite gefilmt wird.\n\n'
-          '• Falsch gezählt? Du kannst die Reps danach korrigieren.',
+          '• Falsch gezählt? Du kannst die Reps danach korrigieren.', '• The camera recognizes your movements only on your phone – nothing is recorded or uploaded.\n\n' '• Place your phone steadily so your whole body is in the frame.\n\n' '• The ? at the top right shows whether to film from the front or the side.\n\n' '• Miscounted? You can correct the reps afterwards.'),
           style: TextStyle(color: Colors.white70, height: 1.35),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Verstanden'),
+            child: Text(t('Verstanden', 'Got it')),
           ),
         ],
       ),
@@ -191,13 +240,32 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
     _smoothedRightAngle = null;
     _targetReachedThisSet = false;
     _showMotivationPopup = false;
+    _manualReps = 0;
     _stopwatch
       ..reset()
       ..start();
     _uiTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {});
+      _checkTimedTarget();
     });
     setState(() => _phase = _WorkoutPhase.active);
+  }
+
+  bool get _isTimed => widget.config.exercise.isTimed;
+
+  /// Zeitübung: Zielzeit erreicht → Ton, dann wie bei erreichten Reps.
+  void _checkTimedTarget() {
+    if (!_isTimed || _paused || _phase != _WorkoutPhase.active) return;
+    if (_targetReachedThisSet) return;
+    if (_stopwatch.elapsed.inSeconds < widget.config.targetReps) return;
+    _targetReachedThisSet = true;
+    _playRepSound();
+    if (_isLastSet) {
+      setState(() => _showMotivationPopup = true);
+    } else {
+      _finishCurrentSet();
+    }
   }
 
   void _finishCurrentSet() {
@@ -205,8 +273,20 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
     _stopwatch.stop();
     _uiTimer?.cancel();
 
-    final leftReps = _leftCounter.reps;
-    final rightReps = _isDual ? _rightCounter.reps : 0;
+    // Zeitübung: gehaltene Sekunden landen in leftReps
+    final int leftReps;
+    final int rightReps;
+    if (_isTimed) {
+      leftReps = _stopwatch.elapsed.inSeconds;
+      rightReps = 0;
+    } else if (_countManually) {
+      // Bei Übungen mit zwei Seiten gilt die Zahl pro Seite
+      leftReps = _manualReps;
+      rightReps = _isDual ? _manualReps : 0;
+    } else {
+      leftReps = _leftCounter.reps;
+      rightReps = _isDual ? _rightCounter.reps : 0;
+    }
 
     _completedSets.add(SetResult(
       leftReps: leftReps,
@@ -270,7 +350,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
           ),
         ),
         child: Text(
-          isLastInPlan ? 'Training beenden' : 'Weiter zum Trainingsplan',
+          isLastInPlan ? t('Training beenden', 'End workout') : t('Weiter zum Trainingsplan', 'Continue to workout plan'),
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
       ),
@@ -298,20 +378,20 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF17171F),
-        title: const Text('Training beenden?',
+        title: Text(t('Training beenden?', 'End workout?'),
             style: TextStyle(color: Colors.white)),
-        content: const Text(
-          'Willst du wirklich das Training beenden? Der Fortschritt der aktuellen Übung geht verloren.',
+        content: Text(
+          t('Willst du wirklich das Training beenden? Der Fortschritt der aktuellen Übung geht verloren.', 'Do you really want to end the workout? Progress of the current exercise will be lost.'),
           style: TextStyle(color: Colors.white70),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Abbrechen'),
+            child: Text(t('Abbrechen', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Beenden',
+            child: Text(t('Beenden', 'End'),
                 style: TextStyle(color: Colors.redAccent)),
           ),
         ],
@@ -497,7 +577,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
   Widget build(BuildContext context) {
     Widget scaffold;
 
-    if (!_initialized || _controller == null) {
+    if (!_initialized || (!_manual && _controller == null)) {
       scaffold = const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       );
@@ -508,8 +588,11 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
         body: Stack(
           fit: StackFit.expand,
           children: [
-            CameraPreview(_controller!),
-            if (_detectedPose != null && _phase != _WorkoutPhase.resting)
+            if (_manual)
+              const _ManualBackground()
+            else
+              CameraPreview(_controller!),
+            if (!_manual && _detectedPose != null && _phase != _WorkoutPhase.resting)
               CustomPaint(
                 painter: PosePainter(
                   pose: _detectedPose!,
@@ -554,27 +637,6 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                 ),
               ),
 
-            if (_phase == _WorkoutPhase.active && !_trackingAvailable)
-              Positioned(
-                top: 140,
-                left: 24,
-                right: 24,
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.7),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.orange.withValues(alpha: 0.6)),
-                  ),
-                  child: const Text(
-                    'Für diese Übung gibt es noch kein automatisches Zählen. '
-                    'Mach deinen Satz, tipp auf "Übung beenden" und trag die Reps danach ein.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white, fontSize: 13),
-                  ),
-                ),
-              ),
-
             if (_phase == _WorkoutPhase.active) ...[
               Positioned(
                 top: 48,
@@ -588,7 +650,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Ziel: ${widget.config.targetReps} Wdh.',
+                      t('Ziel: ${formatAmount(widget.config.exercise, widget.config.targetReps)}', 'Target: ${formatAmount(widget.config.exercise, widget.config.targetReps)}'),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 14,
@@ -599,8 +661,35 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                   ],
                 ),
               ),
-              if (!_trackingAvailable)
-                const SizedBox.shrink()
+              if (_isTimed)
+                Positioned(
+                  top: 130,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: _HoldTimer(
+                      elapsed: _stopwatch.elapsed.inSeconds,
+                      target: widget.config.targetReps,
+                    ),
+                  ),
+                )
+              else if (_countManually)
+                Positioned(
+                  top: 120,
+                  left: 20,
+                  right: 20,
+                  child: _ManualCounter(
+                    value: _manualReps,
+                    isDual: _isDual,
+                    hint: _manual
+                        ? t('Ohne Kamera: Tippe bei jeder Wiederholung auf +.',
+                            'Without camera: tap + for every rep.')
+                        : t('Für diese Übung gibt es noch kein automatisches Zählen. Tippe bei jeder Wiederholung auf +.',
+                            'No automatic counting for this exercise yet. Tap + for every rep.'),
+                    onMinus: () => _changeManual(-1),
+                    onPlus: () => _changeManual(1),
+                  ),
+                )
               else if (_isDual) ...[
                 Positioned(
                   top: 130,
@@ -608,7 +697,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                   child: RepCounterOverlay(
                     reps: _leftCounter.reps,
                     stage: _leftCounter.stage,
-                    label: 'LINKS',
+                    label: t('LINKS', 'LEFT'),
                   ),
                 ),
                 Positioned(
@@ -617,7 +706,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                   child: RepCounterOverlay(
                     reps: _rightCounter.reps,
                     stage: _rightCounter.stage,
-                    label: 'RECHTS',
+                    label: t('RECHTS', 'RIGHT'),
                   ),
                 ),
               ] else
@@ -667,8 +756,8 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'PAUSE',
+                      Text(
+                        t('PAUSE', 'REST'),
                         style: TextStyle(
                           color: Colors.white54,
                           letterSpacing: 4,
@@ -696,7 +785,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                             borderRadius: BorderRadius.circular(999),
                           ),
                         ),
-                        child: const Text('Überspringen'),
+                        child: Text(t('Überspringen', 'Skip')),
                       ),
                     ],
                   ),
@@ -708,21 +797,21 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                 onTap: _togglePause,
                 child: Container(
                   color: Colors.black.withValues(alpha: 0.75),
-                  child: const Center(
+                  child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.pause_circle_outline,
                             color: Colors.cyanAccent, size: 72),
                         SizedBox(height: 12),
-                        Text('PAUSIERT',
+                        Text(t('PAUSIERT', 'PAUSED'),
                             style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 28,
                                 letterSpacing: 4,
                                 fontWeight: FontWeight.w900)),
                         SizedBox(height: 8),
-                        Text('Tippen zum Fortsetzen',
+                        Text(t('Tippen zum Fortsetzen', 'Tap to resume'),
                             style: TextStyle(color: Colors.white60)),
                       ],
                     ),
@@ -736,7 +825,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                 bottom: 0,
                 left: 20,
                 right: 20,
-                child: Center(child: _MotivationBanner()),
+                child: Center(child: _MotivationBanner(isTimed: _isTimed)),
               ),
 
             if (_phase == _WorkoutPhase.idle ||
@@ -776,7 +865,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: _ActionButton(
-                              label: 'Übung beenden',
+                              label: t('Übung beenden', 'Finish exercise'),
                               color: (_isLastSet && _targetReachedThisSet)
                                   ? Colors.green
                                   : Colors.orange,
@@ -820,7 +909,7 @@ class _SetBadge extends StatelessWidget {
         border: Border.all(color: Colors.white12),
       ),
       child: Text(
-        'SATZ $current / $total',
+        t('SATZ $current / $total', 'SET $current / $total'),
         style: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.bold,
@@ -833,6 +922,9 @@ class _SetBadge extends StatelessWidget {
 }
 
 class _MotivationBanner extends StatelessWidget {
+  final bool isTimed;
+  const _MotivationBanner({this.isTimed = false});
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -849,14 +941,16 @@ class _MotivationBanner extends StatelessWidget {
           ),
         ],
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.local_fire_department, color: Colors.white, size: 32),
-          SizedBox(width: 14),
+          const Icon(Icons.local_fire_department, color: Colors.white, size: 32),
+          const SizedBox(width: 14),
           Expanded(
             child: Text(
-              'ÜBUNG GESCHAFFT!\nZieh jetzt bis zum Muskelversagen durch!',
-              style: TextStyle(
+              isTimed
+                  ? t('ZIEL GESCHAFFT!\nHalte so lange du noch kannst!', 'TARGET REACHED!\nHold as long as you can!')
+                  : t('ÜBUNG GESCHAFFT!\nZieh jetzt bis zum Muskelversagen durch!', 'EXERCISE DONE!\nNow push on to muscle failure!'),
+              style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w900,
                 fontSize: 19,
@@ -921,6 +1015,192 @@ class _CircleIconButton extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Icon(icon, color: Colors.white),
+        ),
+      ),
+    );
+  }
+}
+
+/// Großer Timer für Zeitübungen (Plank) mit Fortschrittsring.
+class _HoldTimer extends StatelessWidget {
+  final int elapsed;
+  final int target;
+  const _HoldTimer({required this.elapsed, required this.target});
+
+  @override
+  Widget build(BuildContext context) {
+    final done = elapsed >= target;
+    final accent = done ? Colors.greenAccent : Colors.cyanAccent;
+    final progress = target <= 0 ? 1.0 : (elapsed / target).clamp(0.0, 1.0);
+    return Container(
+      width: 170,
+      height: 170,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFF17171F).withValues(alpha: 0.85),
+        boxShadow: [
+          BoxShadow(color: accent.withValues(alpha: 0.25), blurRadius: 16),
+        ],
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox(
+            width: 150,
+            height: 150,
+            child: CircularProgressIndicator(
+              value: progress,
+              strokeWidth: 8,
+              color: accent,
+              backgroundColor: Colors.white12,
+            ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                formatSeconds(elapsed).replaceAll(' min', '').replaceAll(' s', ''),
+                style: const TextStyle(
+                    fontSize: 40,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white),
+              ),
+              Text(
+                done ? t('ZIEL ERREICHT', 'TARGET REACHED') : t('HALTEN', 'HOLD'),
+                style: TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 2,
+                    color: accent,
+                    fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// Hintergrund im manuellen Modus (statt Kamerabild).
+class _ManualBackground extends StatelessWidget {
+  const _ManualBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF1A1030), Color(0xFF0D0D12)],
+        ),
+      ),
+    );
+  }
+}
+
+/// Großer Zähler mit −/+ zum selbst Mitzählen.
+class _ManualCounter extends StatelessWidget {
+  final int value;
+  final bool isDual;
+  final String hint;
+  final VoidCallback onMinus;
+  final VoidCallback onPlus;
+
+  const _ManualCounter({
+    required this.value,
+    required this.isDual,
+    required this.hint,
+    required this.onMinus,
+    required this.onPlus,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF17171F).withValues(alpha: 0.9),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _RoundButton(icon: Icons.remove, onTap: onMinus, size: 56),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 150),
+                    transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                    child: Text(
+                      '$value',
+                      key: ValueKey(value),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 64,
+                          fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  Text(
+                    isDual ? t('REPS PRO SEITE', 'REPS PER SIDE') : 'REPS',
+                    style: const TextStyle(
+                        color: Colors.white54,
+                        fontSize: 11,
+                        letterSpacing: 2,
+                        fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+              _RoundButton(
+                  icon: Icons.add,
+                  onTap: onPlus,
+                  size: 84,
+                  color: const Color(0xFF8E2DE2)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          hint,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Colors.white54, fontSize: 12.5),
+        ),
+      ],
+    );
+  }
+}
+
+class _RoundButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final double size;
+  final Color color;
+
+  const _RoundButton({
+    required this.icon,
+    required this.onTap,
+    required this.size,
+    this.color = const Color(0xFF2A2A35),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Icon(icon, color: Colors.white, size: size * 0.45),
         ),
       ),
     );

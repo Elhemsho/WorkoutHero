@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/l10n.dart';
 
 /// Passwort zurücksetzen per 6-stelligem Code aus der E-Mail.
 /// Funktioniert ohne Deep-Link: Code in der App eingeben, neues Passwort setzen.
@@ -35,7 +36,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _sendCode() async {
     final email = _emailCtrl.text.trim();
     if (!email.contains('@')) {
-      setState(() => _error = 'Bitte eine gültige E-Mail eingeben.');
+      setState(() => _error = t('Bitte eine gültige E-Mail eingeben.', 'Please enter a valid email.'));
       return;
     }
     setState(() {
@@ -48,10 +49,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     } on AuthException catch (e) {
       final m = e.message.toLowerCase();
       setState(() => _error = m.contains('rate') || m.contains('too many')
-          ? 'Zu viele Versuche. Bitte kurz warten.'
-          : 'Senden fehlgeschlagen. Bitte später nochmal versuchen.');
+          ? t('Zu viele Versuche. Bitte kurz warten.', 'Too many attempts. Please wait a moment.')
+          : t('Senden fehlgeschlagen. Bitte später nochmal versuchen.', 'Sending failed. Please try again later.'));
     } catch (_) {
-      setState(() => _error = 'Unerwarteter Fehler.');
+      setState(() => _error = t('Unerwarteter Fehler.', 'Unexpected error.'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -60,15 +61,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _resetPassword() async {
     final code = _codeCtrl.text.trim();
     if (code.length < 6) {
-      setState(() => _error = 'Bitte den Code aus der E-Mail eingeben.');
+      setState(() => _error = t('Bitte den Code aus der E-Mail eingeben.', 'Please enter the code from the email.'));
       return;
     }
     if (_pwCtrl.text.length < 6) {
-      setState(() => _error = 'Passwort muss mindestens 6 Zeichen haben.');
+      setState(() => _error = t('Passwort muss mindestens 6 Zeichen haben.', 'Password must be at least 6 characters.'));
       return;
     }
     if (_pwCtrl.text != _pw2Ctrl.text) {
-      setState(() => _error = 'Passwörter stimmen nicht überein.');
+      setState(() => _error = t('Passwörter stimmen nicht überein.', 'Passwords do not match.'));
       return;
     }
     setState(() {
@@ -83,16 +84,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       );
       await _c.auth.updateUser(UserAttributes(password: _pwCtrl.text));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Passwort geändert – du bist jetzt angemeldet.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(t('Passwort geändert – du bist jetzt angemeldet.', 'Password changed – you are now logged in.'))));
       Navigator.of(context).pop();
     } on AuthException catch (e) {
       final m = e.message.toLowerCase();
       setState(() => _error = m.contains('expired') || m.contains('invalid')
-          ? 'Code ungültig oder abgelaufen. Fordere einen neuen an.'
-          : 'Zurücksetzen fehlgeschlagen.');
+          ? t('Code ungültig oder abgelaufen. Fordere einen neuen an.', 'Code invalid or expired. Request a new one.')
+          : t('Zurücksetzen fehlgeschlagen.', 'Reset failed.'));
     } catch (_) {
-      setState(() => _error = 'Unerwarteter Fehler.');
+      setState(() => _error = t('Unerwarteter Fehler.', 'Unexpected error.'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -134,7 +135,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Passwort vergessen',
+              Text(t('Passwort vergessen', 'Forgot password'),
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: 24,
@@ -142,22 +143,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               const SizedBox(height: 6),
               Text(
                 _codeSent
-                    ? 'Wir haben dir einen 6-stelligen Code geschickt. Gib ihn hier ein und wähle ein neues Passwort.'
-                    : 'Gib deine E-Mail ein. Wir schicken dir einen Code zum Zurücksetzen.',
+                    ? t('Wir haben dir einen 6-stelligen Code geschickt. Gib ihn hier ein und wähle ein neues Passwort.', 'We sent you a 6-digit code. Enter it here and choose a new password.')
+                    : t('Gib deine E-Mail ein. Wir schicken dir einen Code zum Zurücksetzen.', 'Enter your email. We\'ll send you a code to reset your password.'),
                 style: const TextStyle(color: Colors.white54, fontSize: 14),
               ),
               const SizedBox(height: 28),
-              _field(_emailCtrl, 'E-Mail', Icons.email_outlined,
+              _field(_emailCtrl, t('E-Mail', 'Email'), Icons.email_outlined,
                   type: TextInputType.emailAddress),
               if (_codeSent) ...[
                 const SizedBox(height: 14),
-                _field(_codeCtrl, 'Code aus der E-Mail', Icons.pin_outlined,
+                _field(_codeCtrl, t('Code aus der E-Mail', 'Code from the email'), Icons.pin_outlined,
                     type: TextInputType.number),
                 const SizedBox(height: 14),
-                _field(_pwCtrl, 'Neues Passwort', Icons.lock_outline,
+                _field(_pwCtrl, t('Neues Passwort', 'New password'), Icons.lock_outline,
                     obscure: true),
                 const SizedBox(height: 14),
-                _field(_pw2Ctrl, 'Neues Passwort bestätigen', Icons.lock_outline,
+                _field(_pw2Ctrl, t('Neues Passwort bestätigen', 'Confirm new password'), Icons.lock_outline,
                     obscure: true),
               ],
               if (_error != null) ...[
@@ -183,7 +184,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           height: 22,
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: Colors.white))
-                      : Text(_codeSent ? 'Passwort ändern' : 'Code senden',
+                      : Text(_codeSent ? t('Passwort ändern', 'Change password') : t('Code senden', 'Send code'),
                           style: const TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 16)),
                 ),
@@ -191,7 +192,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               if (_codeSent)
                 TextButton(
                   onPressed: _loading ? null : _sendCode,
-                  child: const Text('Code erneut senden',
+                  child: Text(t('Code erneut senden', 'Resend code'),
                       style: TextStyle(color: Colors.white54)),
                 ),
             ],

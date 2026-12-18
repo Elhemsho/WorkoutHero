@@ -4,6 +4,7 @@ import '../../domain/xp_service.dart';
 import '../../domain/level_up_notifier.dart';
 import '../../domain/quest_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/l10n.dart';
 
 class QuestsScreen extends StatefulWidget {
   const QuestsScreen({super.key});
@@ -70,7 +71,7 @@ if (!alreadySeen) {
     for (final quest in weeklyQuests) {
       final progress = quest.progressFn(weekEntries);
       final done = progress >= quest.target;
-      final awardKey = '${weekKey}_${quest.title}';
+      final awardKey = '${weekKey}_${quest.id}';
       if (done && !await XpService.isAwarded(awardKey)) {
         final result = await XpService.addXp(quest.rewardXp);
 if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
@@ -80,7 +81,7 @@ if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
     for (final quest in monthlyQuests) {
       final progress = quest.progressFn(monthEntries);
       final done = progress >= quest.target;
-      final awardKey = '${monthKey}_${quest.title}';
+      final awardKey = '${monthKey}_${quest.id}';
       if (done && !await XpService.isAwarded(awardKey)) {
         final result = await XpService.addXp(quest.rewardXp);
 if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
@@ -112,8 +113,8 @@ if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
             : ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
-                  const Text(
-                    'DIESE WOCHE',
+                  Text(
+                    t('DIESE WOCHE', 'THIS WEEK'),
                     style: TextStyle(
                         color: Colors.white38,
                         fontSize: 11,
@@ -130,8 +131,8 @@ if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
                     const SizedBox(height: 12),
                   ],
                   const SizedBox(height: 16),
-                  const Text(
-                    'DIESEN MONAT',
+                  Text(
+                    t('DIESEN MONAT', 'THIS MONTH'),
                     style: TextStyle(
                         color: Colors.white38,
                         fontSize: 11,
@@ -194,8 +195,8 @@ class _QuestCardState extends State<_QuestCard> {
               children: [
                 const Icon(Icons.emoji_events, color: Colors.amber, size: 20),
                 const SizedBox(width: 10),
-                const Expanded(
-                  child: Text('Quest abgeschlossen',
+                Expanded(
+                  child: Text(t('Quest abgeschlossen', 'Quest completed'),
                       style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,

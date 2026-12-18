@@ -3,6 +3,7 @@ import '../../domain/exercise.dart';
 import '../../domain/exercise_info.dart';
 import '../../domain/exercise_tracking_config.dart';
 import 'exercise_demo_image.dart';
+import '../../../../core/l10n.dart';
 
 /// Erklärung einer Übung – nutzbar vor und während der Übung.
 void showExerciseInfoDialog(BuildContext context, Exercise exercise) {
@@ -30,7 +31,7 @@ void showExerciseInfoDialog(BuildContext context, Exercise exercise) {
           children: [
             ExerciseDemoImage(imagePaths: info.demoImages),
             const SizedBox(height: 16),
-            label('AUSFÜHRUNG'),
+            label(t('AUSFÜHRUNG', 'HOW TO')),
             const SizedBox(height: 4),
             Text(info.howTo, style: const TextStyle(color: Colors.white70)),
             if (info.equipmentNote != null) ...[
@@ -41,29 +42,34 @@ void showExerciseInfoDialog(BuildContext context, Exercise exercise) {
                   style: const TextStyle(color: Colors.white70)),
             ],
             const SizedBox(height: 14),
-            label('KAMERA & POSITIONIERUNG'),
+            label(t('KAMERA & POSITIONIERUNG', 'CAMERA & POSITIONING')),
             const SizedBox(height: 8),
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
-                if (cfg == null)
-                  const _Chip(
+                if (exercise.isTimed)
+                  _Chip(
+                      icon: Icons.timer_outlined,
+                      text: t('Zeitübung mit Timer', 'Timed exercise'),
+                      color: Colors.cyanAccent)
+                else if (cfg == null)
+                  _Chip(
                       icon: Icons.edit_note,
-                      text: 'Reps manuell eintragen',
+                      text: t('Reps manuell eintragen', 'Enter reps manually'),
                       color: Colors.orange)
                 else ...[
                   _Chip(
                     icon: cfg.view == CameraView.side
                         ? Icons.switch_left
                         : Icons.person_outline,
-                    text: cfg.view == CameraView.side ? 'Seitlich' : 'Frontal',
+                    text: cfg.view == CameraView.side ? t('Seitlich', 'Side view') : t('Frontal', 'Front view'),
                     color: Colors.cyanAccent,
                   ),
                   if (cfg.mode == TrackingMode.dualIndependent)
-                    const _Chip(
+                    _Chip(
                         icon: Icons.call_split,
-                        text: 'Seiten einzeln gezählt',
+                        text: t('Seiten einzeln gezählt', 'Sides counted separately'),
                         color: Color(0xFFB57BFF)),
                 ],
               ],
@@ -72,8 +78,8 @@ void showExerciseInfoDialog(BuildContext context, Exercise exercise) {
             Text(info.positioningTip,
                 style: const TextStyle(color: Colors.white70)),
             const SizedBox(height: 14),
-            const Text(
-              'Tipp: Falsch gezählt? Nach der Übung kannst du jeden Satz antippen und die Reps korrigieren.',
+            Text(
+              t('Tipp: Falsch gezählt? Nach der Übung kannst du jeden Satz antippen und die Reps korrigieren.', 'Tip: Miscounted? After the exercise you can tap any set and correct the reps.'),
               style: TextStyle(color: Colors.white38, fontSize: 12),
             ),
           ],
@@ -82,7 +88,7 @@ void showExerciseInfoDialog(BuildContext context, Exercise exercise) {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('Schließen'),
+          child: Text(t('Schließen', 'Close')),
         ),
       ],
     ),

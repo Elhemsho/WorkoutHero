@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../app_shell.dart';
+import '../../../../core/l10n.dart';
 
 /// Kurze Erklärung nach dem Onboarding. Auch aus den Einstellungen erreichbar.
 class IntroTourScreen extends StatefulWidget {
@@ -14,33 +15,33 @@ class _IntroTourScreenState extends State<IntroTourScreen> {
   final _controller = PageController();
   int _page = 0;
 
-  static const _pages = <(IconData, Color, String, String)>[
+  static List<(IconData, Color, String, String)> get _pages => [
     (
       Icons.camera_alt_outlined,
       Colors.cyanAccent,
-      'Deine Kamera zählt mit',
-      'Workout Hero erkennt deine Bewegungen und zählt deine Wiederholungen automatisch. '
-          'Die Auswertung passiert nur auf deinem Handy – es wird nichts aufgenommen oder hochgeladen.'
+      t('Deine Kamera zählt mit', 'Your camera counts along'),
+      t('Workout Hero erkennt deine Bewegungen und zählt deine Wiederholungen automatisch. '
+          'Die Auswertung passiert nur auf deinem Handy – es wird nichts aufgenommen oder hochgeladen.', 'Workout Hero recognizes your movements and counts your reps automatically. ' 'Everything is processed on your phone only – nothing is recorded or uploaded.')
     ),
     (
       Icons.phone_android,
       Colors.orangeAccent,
-      'Handy richtig hinstellen',
-      'Stell dein Handy stabil auf, sodass dein ganzer Körper im Bild ist. '
-          'Bei jeder Übung zeigt dir das ?-Symbol, ob die Kamera von vorne oder von der Seite filmen sollte.'
+      t('Handy richtig hinstellen', 'Position your phone'),
+      t('Stell dein Handy stabil auf, sodass dein ganzer Körper im Bild ist. '
+          'Bei jeder Übung zeigt dir das ?-Symbol, ob die Kamera von vorne oder von der Seite filmen sollte.', 'Place your phone steadily so your whole body is in the frame. ' 'For each exercise, the ? icon shows whether the camera should film from the front or the side.')
     ),
     (
       Icons.edit_note,
       Colors.greenAccent,
-      'Wiederholungen korrigieren',
-      'Mal falsch gezählt? Kein Problem: In der Zusammenfassung nach der Übung tippst du einfach auf einen Satz und passt die Wiederholungen an.'
+      t('Wiederholungen korrigieren', 'Correct your reps'),
+      t('Mal falsch gezählt? Kein Problem: In der Zusammenfassung nach der Übung tippst du einfach auf einen Satz und passt die Wiederholungen an.', 'Miscounted? No problem: in the summary after the exercise, just tap a set and adjust the reps.')
     ),
     (
       Icons.emoji_events_outlined,
       Colors.amber,
-      'Level, Quests & Freunde',
-      'Sammle XP, steig im Level auf und schalte neue Rahmen frei. '
-          'Erledige Wochen- und Monatsquests, verdiene Badges und vergleiche dich mit deinen Freunden.'
+      t('Level, Quests & Freunde', 'Levels, quests & friends'),
+      t('Sammle XP, steig im Level auf und schalte neue Rahmen frei. '
+          'Erledige Wochen- und Monatsquests, verdiene Badges und vergleiche dich mit deinen Freunden.', 'Earn XP, level up and unlock new frames. ' 'Complete weekly and monthly quests, earn badges and compare yourself with your friends.')
     ),
   ];
 
@@ -147,7 +148,7 @@ class _IntroTourScreenState extends State<IntroTourScreen> {
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16)),
                         ),
-                        child: Text(last ? 'Los geht\'s' : 'Weiter',
+                        child: Text(last ? t('Los geht\'s', 'Let\'s go') : t('Weiter', 'Next'),
                             style: const TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 16)),
                       ),
@@ -157,7 +158,7 @@ class _IntroTourScreenState extends State<IntroTourScreen> {
                     const SizedBox(width: 12),
                     TextButton(
                       onPressed: _finish,
-                      child: const Text('Überspringen',
+                      child: Text(t('Überspringen', 'Skip'),
                           style: TextStyle(color: Colors.white54)),
                     ),
                   ],

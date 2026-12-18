@@ -1,6 +1,7 @@
 import 'exercise.dart';
 import 'workout_history.dart';
 import 'package:flutter/material.dart';
+import '../../../core/l10n.dart';
 
 class BadgeTier {
   final String label;
@@ -99,7 +100,7 @@ const _repTiers = [
 BadgeDef _repBadge(Exercise ex, String title, IconData icon) => BadgeDef(
       id: '${ex.name}_reps',
       title: title,
-      description: 'Sammle insgesamt so viele ${ex.label}-Wiederholungen wie möglich.',
+      description: t('Sammle insgesamt so viele ${ex.label}-Wiederholungen wie möglich.', 'Collect as many ${ex.label} reps as possible in total.'),
       icon: icon,
       tiers: _repTiers,
       valueFn: (h) => _repsFor(h, ex),
@@ -150,12 +151,12 @@ int _longestSessionMinutes(List<WorkoutHistoryEntry> history) {
       .reduce((a, b) => a > b ? a : b);
 }
 
-final List<BadgeDef> badgeDefs = [
+List<BadgeDef> get badgeDefs => [
   // --- Reps gesamt über alle Übungen ---
   BadgeDef(
     id: 'total_reps_all',
     title: 'Rep-Champion',
-    description: 'Sammle insgesamt so viele Wiederholungen wie möglich, über alle Übungen hinweg.',
+    description: t('Sammle insgesamt so viele Wiederholungen wie möglich, über alle Übungen hinweg.', 'Collect as many reps as possible in total, across all exercises.'),
     icon: Icons.fitness_center,
     tiers: const [
       BadgeTier('Bronze', 500),
@@ -167,19 +168,19 @@ final List<BadgeDef> badgeDefs = [
   ),
 
   // --- Eigene Badges pro Körpergewichtsübung (+ Squats) ---
-  _repBadge(Exercise.pushups, 'Liegestütz-Legende', Icons.sports_martial_arts),
-  _repBadge(Exercise.squats, 'Squat-Meister', Icons.airline_seat_legroom_extra),
-  _repBadge(Exercise.pullUps, 'Klimmzug-Ass', Icons.sports_gymnastics),
-  _repBadge(Exercise.dips, 'Dip-König', Icons.vertical_align_bottom),
-  _repBadge(Exercise.gluteBridge, 'Brücken-Bauer', Icons.architecture),
-  _repBadge(Exercise.mountainClimbers, 'Gipfelstürmer', Icons.terrain),
-  _repBadge(Exercise.burpees, 'Burpee-Bestie', Icons.bolt),
+  _repBadge(Exercise.pushups, t('Liegestütz-Legende', 'Push-up Legend'), Icons.sports_martial_arts),
+  _repBadge(Exercise.squats, t('Squat-Meister', 'Squat Master'), Icons.airline_seat_legroom_extra),
+  _repBadge(Exercise.pullUps, t('Klimmzug-Ass', 'Pull-up Ace'), Icons.sports_gymnastics),
+  _repBadge(Exercise.dips, t('Dip-König', 'Dip King'), Icons.vertical_align_bottom),
+  _repBadge(Exercise.gluteBridge, t('Brücken-Bauer', 'Bridge Builder'), Icons.architecture),
+  _repBadge(Exercise.mountainClimbers, t('Gipfelstürmer', 'Summit Climber'), Icons.terrain),
+  _repBadge(Exercise.burpees, t('Burpee-Bestie', 'Burpee Beast'), Icons.bolt),
 
   // --- Beständigkeit ---
   BadgeDef(
     id: 'streak',
-    title: 'Durchhaltevermögen',
-    description: 'Trainiere in aufeinanderfolgenden Wochen, ohne eine Woche auszulassen. Die Zahl zählt deine längste zusammenhängende Wochen-Serie.',
+    title: t('Durchhaltevermögen', 'Perseverance'),
+    description: t('Trainiere in aufeinanderfolgenden Wochen, ohne eine Woche auszulassen. Die Zahl zählt deine längste zusammenhängende Wochen-Serie.', 'Train in consecutive weeks without skipping a week. The number counts your longest unbroken weekly streak.'),
     icon: Icons.local_fire_department,
     tiers: const [
       BadgeTier('Bronze', 5),
@@ -191,16 +192,16 @@ final List<BadgeDef> badgeDefs = [
   ),
   BadgeDef(
     id: 'workouts_done',
-    title: 'Trainings-Routine',
-    description: 'Schließe insgesamt so viele Trainingspläne ab wie möglich.',
+    title: t('Trainings-Routine', 'Training Routine'),
+    description: t('Schließe insgesamt so viele Trainingspläne ab wie möglich.', 'Complete as many workout plans as possible in total.'),
     icon: Icons.event_available,
     tiers: const [BadgeTier('Bronze', 10), BadgeTier('Silber', 25), BadgeTier('Gold', 50), BadgeTier('Platin', 100)],
     valueFn: (h) => h.length,
   ),
   BadgeDef(
     id: 'weekend_warrior',
-    title: 'Wochenend-Krieger',
-    description: 'Trainiere am Samstag oder Sonntag. Zählt alle Wochenend-Trainings.',
+    title: t('Wochenend-Krieger', 'Weekend Warrior'),
+    description: t('Trainiere am Samstag oder Sonntag. Zählt alle Wochenend-Trainings.', 'Train on Saturday or Sunday. Counts all weekend workouts.'),
     icon: Icons.weekend,
     tiers: const [BadgeTier('Bronze', 5), BadgeTier('Silber', 20), BadgeTier('Gold', 50)],
     valueFn: _weekendWorkouts,
@@ -209,32 +210,32 @@ final List<BadgeDef> badgeDefs = [
   // --- Leistung ---
   BadgeDef(
     id: 'target_hit',
-    title: 'Zielstrebig',
-    description: 'Schaffe bei einer Übung in jedem Satz deine Ziel-Wiederholungen. Zählt jede so abgeschlossene Übung.',
+    title: t('Zielstrebig', 'Determined'),
+    description: t('Schaffe bei einer Übung in jedem Satz deine Ziel-Wiederholungen. Zählt jede so abgeschlossene Übung.', 'Hit your target reps in every set of an exercise. Counts every exercise completed this way.'),
     icon: Icons.track_changes,
     tiers: const [BadgeTier('Bronze', 10), BadgeTier('Silber', 50), BadgeTier('Gold', 200)],
     valueFn: _targetsHit,
   ),
   BadgeDef(
     id: 'versatile',
-    title: 'Vielseitig',
-    description: 'Mache möglichst viele verschiedene Übungen in einem einzigen Training.',
+    title: t('Vielseitig', 'Versatile'),
+    description: t('Mache möglichst viele verschiedene Übungen in einem einzigen Training.', 'Do as many different exercises as possible in a single workout.'),
     icon: Icons.dashboard_customize,
     tiers: const [BadgeTier('Bronze', 3), BadgeTier('Silber', 5), BadgeTier('Gold', 8)],
     valueFn: _maxExercisesInOneSession,
   ),
   BadgeDef(
     id: 'calories',
-    title: 'Kalorienkiller',
-    description: 'Verbrenne insgesamt so viele Kalorien wie möglich (geschätzt, nur Trainings mit gespeicherten Kalorien).',
+    title: t('Kalorienkiller', 'Calorie Crusher'),
+    description: t('Verbrenne insgesamt so viele Kalorien wie möglich (geschätzt, nur Trainings mit gespeicherten Kalorien).', 'Burn as many calories as possible in total (estimated, only workouts with saved calories).'),
     icon: Icons.whatshot,
     tiers: const [BadgeTier('Bronze', 1000), BadgeTier('Silber', 10000), BadgeTier('Gold', 50000)],
     valueFn: _totalCalories,
   ),
   BadgeDef(
     id: 'endurance',
-    title: 'Ausdauer',
-    description: 'Absolviere ein einzelnes Training möglichst lange am Stück (in Minuten).',
+    title: t('Ausdauer', 'Endurance'),
+    description: t('Absolviere ein einzelnes Training möglichst lange am Stück (in Minuten).', 'Complete a single workout for as long as possible in one go (in minutes).'),
     icon: Icons.timer_outlined,
     tiers: const [BadgeTier('Bronze', 30), BadgeTier('Silber', 45), BadgeTier('Gold', 60)],
     valueFn: (h) => _longestSessionMinutes(h),
@@ -243,24 +244,24 @@ final List<BadgeDef> badgeDefs = [
   // --- Besonderes ---
   BadgeDef(
     id: 'night_owl',
-    title: 'Nachteule',
-    description: 'Schließe ein Training zwischen 23:00 und 2:00 Uhr nachts ab.',
+    title: t('Nachteule', 'Night Owl'),
+    description: t('Schließe ein Training zwischen 23:00 und 2:00 Uhr nachts ab.', 'Finish a workout between 11 pm and 2 am.'),
     icon: Icons.nightlight_round,
     tiers: const [BadgeTier('Freigeschaltet', 1)],
     valueFn: (h) => _hasNightOwlWorkout(h) ? 1 : 0,
   ),
   BadgeDef(
     id: 'early_bird',
-    title: 'Frühaufsteher',
-    description: 'Schließe ein Training vor 8:00 Uhr morgens ab.',
+    title: t('Frühaufsteher', 'Early Bird'),
+    description: t('Schließe ein Training vor 8:00 Uhr morgens ab.', 'Finish a workout before 8 am.'),
     icon: Icons.wb_sunny_outlined,
     tiers: const [BadgeTier('Freigeschaltet', 1)],
     valueFn: (h) => _hasEarlyBirdWorkout(h) ? 1 : 0,
   ),
   BadgeDef(
     id: 'allrounder',
-    title: 'Allrounder',
-    description: 'Trainiere jede verfügbare Übung mindestens einmal.',
+    title: t('Allrounder', 'All-Rounder'),
+    description: t('Trainiere jede verfügbare Übung mindestens einmal.', 'Train every available exercise at least once.'),
     icon: Icons.grid_view,
     tiers: [BadgeTier('Gold', Exercise.values.length)],
     valueFn: (h) => _allroundedExerciseCount(h),
@@ -274,4 +275,13 @@ Color badgeTierColor(String tier) => switch (tier) {
       'Platin' => Colors.cyanAccent,
       'Freigeschaltet' => Colors.amber,
       _ => Colors.white24,
+    };
+
+/// Stufen-Namen sind intern deutsch (Schlüssel) – hier für die Anzeige übersetzen.
+String tierLabel(String? tier) => switch (tier) {
+      'Silber' => t('Silber', 'Silver'),
+      'Platin' => t('Platin', 'Platinum'),
+      'Freigeschaltet' => t('Freigeschaltet', 'Unlocked'),
+      null => '–',
+      _ => tier,
     };

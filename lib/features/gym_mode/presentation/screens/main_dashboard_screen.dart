@@ -11,6 +11,8 @@ import '../../../../core/supabase_kv.dart';
 import '../../domain/badge_watcher.dart';
 import '../../../../core/home_widget_service.dart';
 import '../../../../core/notification_service.dart';
+import '../../../../core/camera_access.dart';
+import '../../../../core/l10n.dart';
 
 class MainDashboardScreen extends StatefulWidget {
   const MainDashboardScreen({super.key});
@@ -38,6 +40,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
 
   /// Nach 14+ Tagen ohne App-Start: kurze Willkommen-zurück-Nachricht.
   Future<void> _checkWelcomeBack() async {
+    // Beim allerersten Start zuerst nach der Kamera fragen
+    await CameraAccess.askOnFirstStart(context);
     try {
       final raw = await SupabaseKV.getString('last_app_open');
       await SupabaseKV.setString(
@@ -52,21 +56,21 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           backgroundColor: const Color(0xFF17171F),
-          title: const Row(
+          title: Row(
             children: [
               Icon(Icons.waving_hand, color: Colors.amber),
               SizedBox(width: 10),
-              Text('Willkommen zurück!', style: TextStyle(color: Colors.white)),
+              Text(t('Willkommen zurück!', 'Welcome back!'), style: TextStyle(color: Colors.white)),
             ],
           ),
-          content: const Text(
-            'Schön, dass du wieder da bist! Starte locker mit einem Training – dein neues Wochenziel wartet schon.',
+          content: Text(
+            t('Schön, dass du wieder da bist! Starte locker mit einem Training – dein neues Wochenziel wartet schon.', 'Great to have you back! Ease in with a workout – your new weekly goal is waiting.'),
             style: TextStyle(color: Colors.white70),
           ),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Los geht\'s')),
+                child: Text(t('Los geht\'s', 'Let\'s go'))),
           ],
         ),
       );
@@ -86,11 +90,11 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
           backgroundColor: const Color(0xFF17171F),
-          title: const Row(
+          title: Row(
             children: [
               Icon(Icons.monitor_weight_outlined, color: Colors.cyanAccent),
               SizedBox(width: 10),
-              Text('Stimmt dein Gewicht noch?',
+              Text(t('Stimmt dein Gewicht noch?', 'Is your weight still correct?'),
                   style: TextStyle(color: Colors.white, fontSize: 18)),
             ],
           ),
@@ -108,8 +112,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                 )
               : Text(
                   weight != null
-                      ? 'Aktuell gespeichert: ${weight.toStringAsFixed(0)} kg.\nDas Gewicht wird für die Kalorienberechnung genutzt.'
-                      : 'Das Gewicht wird für die Kalorienberechnung genutzt.',
+                      ? t('Aktuell gespeichert: ${weight.toStringAsFixed(0)} kg.\nDas Gewicht wird für die Kalorienberechnung genutzt.', 'Currently saved: ${weight.toStringAsFixed(0)} kg.\nYour weight is used to calculate calories.')
+                      : t('Das Gewicht wird für die Kalorienberechnung genutzt.', 'Your weight is used to calculate calories.'),
                   style: const TextStyle(color: Colors.white70),
                 ),
           actions: editing
@@ -122,26 +126,25 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                       await UserPrefsService.setWeight(v);
                       if (ctx.mounted) Navigator.pop(ctx);
                     },
-                    child: const Text('Speichern'),
+                    child: Text(t('Speichern', 'Save')),
                   ),
                 ]
               : [
                   TextButton(
                     onPressed: () => setD(() => editing = true),
-                    child: const Text('Ändern'),
+                    child: Text(t('Ändern', 'Change')),
                   ),
                   TextButton(
                     onPressed: () async {
                       await UserPrefsService.markWeightConfirmed();
                       if (ctx.mounted) Navigator.pop(ctx);
                     },
-                    child: const Text('Passt'),
+                    child: Text(t('Passt', 'Looks right')),
                   ),
                 ],
         ),
       ),
     );
-    ctrl.dispose();
   }
 
   @override
@@ -200,15 +203,15 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
   void _startPlan(WorkoutPlan plan) {
     if (plan.exercises.length < 3) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Ein Trainingsplan braucht mindestens 3 Übungen.')),
+        SnackBar(
+            content: Text(t('Ein Trainingsplan braucht mindestens 3 Übungen.', 'A workout plan needs at least 3 exercises.'))),
       );
       return;
     }
     final available = plan.exercises.where((e) => e.isAvailable).toList();
     if (available.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Dieser Plan enthält noch keine Übungen.')),
+        SnackBar(content: Text(t('Dieser Plan enthält noch keine Übungen.', 'This plan doesn\'t contain any exercises yet.'))),
       );
       return;
     }
@@ -253,8 +256,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Bereit für dein Training?',
+            Text(
+              t('Bereit für dein Training?', 'Ready for your workout?'),
               style: TextStyle(color: Colors.white54, fontSize: 13),
             ),
             if (_loaded) ...[
@@ -270,7 +273,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                   _HeaderPill(
                     icon: Icons.local_fire_department,
                     color: Colors.orange,
-                    text: '$_streak ${_streak == 1 ? 'Woche' : 'Wochen'} Streak',
+                    text: t('$_streak ${_streak == 1 ? 'Woche' : 'Wochen'} Streak', '$_streak ${_streak == 1 ? 'week' : 'weeks'} streak'),
                   ),
                 ],
               ),
@@ -282,7 +285,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else ...[
-              const Text('DIESE WOCHE', style: _sectionStyle),
+              Text(t('DIESE WOCHE', 'THIS WEEK'), style: _sectionStyle),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(18),
@@ -301,8 +304,8 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                         children: [
                           Text(
                             _weekCount >= _weeklyGoal
-                                ? 'Wochenziel geschafft!'
-                                : 'Noch ${_weeklyGoal - _weekCount} Training${_weeklyGoal - _weekCount == 1 ? '' : 's'}',
+                                ? t('Wochenziel geschafft!', 'Weekly goal reached!')
+                                : t('Noch ${_weeklyGoal - _weekCount} Training${_weeklyGoal - _weekCount == 1 ? '' : 's'}', '${_weeklyGoal - _weekCount} more workout${_weeklyGoal - _weekCount == 1 ? '' : 's'}'),
                             style: TextStyle(
                               color: _weekCount >= _weeklyGoal
                                   ? Colors.greenAccent
@@ -313,7 +316,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Ziel: $_weeklyGoal× pro Woche · änderbar in den Einstellungen',
+                            t('Ziel: $_weeklyGoal× pro Woche · änderbar in den Einstellungen', 'Goal: $_weeklyGoal× per week · change it in settings'),
                             style: const TextStyle(
                                 color: Colors.white38, fontSize: 11.5),
                           ),
@@ -326,7 +329,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
 
               // Favoriten
               const SizedBox(height: 24),
-              const Text('FAVORITEN', style: _sectionStyle),
+              Text(t('FAVORITEN', 'FAVORITES'), style: _sectionStyle),
               const SizedBox(height: 10),
               if (_favoritePlans.isEmpty)
                 Container(
@@ -337,7 +340,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: Colors.white12),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Icon(Icons.star_border, color: Colors.white38, size: 28),
                       SizedBox(width: 14),
@@ -345,14 +348,14 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Noch keine Favoriten',
+                            Text(t('Noch keine Favoriten', 'No favorites yet'),
                                 style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14)),
                             SizedBox(height: 4),
                             Text(
-                              'Geh zum Tab "Pläne" und tipp bei einem Plan auf den Stern. Er erscheint dann hier zum schnellen Starten.',
+                              t('Geh zum Tab "Pläne" und tipp bei einem Plan auf den Stern. Er erscheint dann hier zum schnellen Starten.', 'Go to the "Plans" tab and tap the star on a plan. It will then appear here for quick starting.'),
                               style: TextStyle(color: Colors.white54, fontSize: 12.5),
                             ),
                           ],
@@ -391,7 +394,7 @@ class _MainDashboardScreenState extends State<MainDashboardScreen> {
                                           fontWeight: FontWeight.bold,
                                           fontSize: 16)),
                                   const SizedBox(height: 2),
-                                  Text('${plan.exercises.length} Übungen',
+                                  Text(t('${plan.exercises.length} Übungen', '${plan.exercises.length} exercises'),
                                       style: const TextStyle(
                                           color: Colors.white54, fontSize: 12)),
                                 ],
@@ -441,7 +444,7 @@ class _WeeklyGoalRing extends StatelessWidget {
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                         fontSize: 18)),
-                const Text('Woche',
+                Text(t('Woche', 'Week'),
                     style: TextStyle(color: Colors.white38, fontSize: 10)),
               ],
             ),

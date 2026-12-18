@@ -4,6 +4,7 @@ import 'features/gym_mode/presentation/screens/workout_plans_screen.dart';
 import 'features/gym_mode/presentation/screens/main_dashboard_screen.dart';
 import 'features/gym_mode/presentation/screens/exercise_select_screen.dart';
 import 'features/gym_mode/presentation/screens/profile_screen.dart';
+import 'core/l10n.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -56,17 +57,17 @@ class _AppShellState extends State<AppShell> {
   unselectedItemColor: Colors.white38,
   selectedFontSize: 12, // NEU
   unselectedFontSize: 12, // NEU
-  items: const [
+  items: [
           BottomNavigationBarItem(
               icon: Icon(Icons.emoji_events_outlined), label: 'Quests'),
           BottomNavigationBarItem(
-              icon: Icon(Icons.list_alt), label: 'Pläne'),
+              icon: Icon(Icons.list_alt), label: t('Pläne', 'Plans')),
           BottomNavigationBarItem(
               icon: Icon(Icons.home), label: 'Home'),
           BottomNavigationBarItem(
-              icon: Icon(Icons.fitness_center), label: 'Übungen'),
+              icon: Icon(Icons.fitness_center), label: t('Übungen', 'Exercises')),
           BottomNavigationBarItem(
-              icon: Icon(Icons.person), label: 'Profil'),
+              icon: Icon(Icons.person), label: t('Profil', 'Profile')),
         ],
       ),
     );

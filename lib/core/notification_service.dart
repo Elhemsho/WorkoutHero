@@ -3,6 +3,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'user_prefs_service.dart';
+import 'camera_access.dart';
+import 'l10n.dart';
 
 /// Lokale Erinnerungen (kein Server, kein Push-Dienst).
 /// Wird bei jedem Dashboard-Laden neu geplant, daher immer aktuell.
@@ -14,11 +16,11 @@ class NotificationService {
   static const _idStreak = 2;
   static const _idFuture = [10, 11, 12];
 
-  static const _details = NotificationDetails(
+  static NotificationDetails get _details => NotificationDetails(
     android: AndroidNotificationDetails(
       'reminders',
-      'Erinnerungen',
-      channelDescription: 'Erinnerungen an dein Wochenziel und deinen Streak',
+      t('Erinnerungen', 'Reminders'),
+      channelDescription: t('Erinnerungen an dein Wochenziel und deinen Streak', 'Reminders for your weekly goal and streak'),
       importance: Importance.defaultImportance,
       priority: Priority.defaultPriority,
     ),
@@ -64,6 +66,7 @@ class NotificationService {
 
       // Einmal pro Account fragen
       if (!await UserPrefsService.getFlag('notif_permission_asked')) {
+        await CameraAccess.pending; // erst Kamera-Abfrage fertig werden lassen
         await UserPrefsService.setFlag('notif_permission_asked');
         final ok = await requestPermission();
         if (!ok) {
@@ -83,10 +86,10 @@ class NotificationService {
         await _schedule(
           _idGoal,
           thursday,
-          'Dein Wochenziel wartet 💪',
+          t('Dein Wochenziel wartet 💪', 'Your weekly goal is waiting 💪'),
           remaining == 1
-              ? 'Nur noch 1 Training bis zu deinem Wochenziel!'
-              : 'Noch $remaining Trainings bis zu deinem Wochenziel.',
+              ? t('Nur noch 1 Training bis zu deinem Wochenziel!', 'Just 1 more workout to reach your weekly goal!')
+              : t('Noch $remaining Trainings bis zu deinem Wochenziel.', '$remaining more workouts to reach your weekly goal.'),
         );
       }
 
@@ -96,8 +99,8 @@ class NotificationService {
         await _schedule(
           _idStreak,
           sunday,
-          'Dein Streak ist in Gefahr 🔥',
-          'Trainiere heute noch, sonst verlierst du deinen $streak-Wochen-Streak!',
+          t('Dein Streak ist in Gefahr 🔥', 'Your streak is at risk 🔥'),
+          t('Trainiere heute noch, sonst verlierst du deinen $streak-Wochen-Streak!', 'Work out today or you\'ll lose your $streak-week streak!'),
         );
       }
 
@@ -107,8 +110,8 @@ class NotificationService {
         await _schedule(
           _idFuture[i],
           date,
-          'Zeit fürs Training! 🏋️',
-          'Dein Wochenziel: $weeklyGoal× – starte jetzt dein nächstes Training.',
+          t('Zeit fürs Training! 🏋️', 'Time to train! 🏋️'),
+          t('Dein Wochenziel: $weeklyGoal× – starte jetzt dein nächstes Training.', 'Your weekly goal: $weeklyGoal× – start your next workout now.'),
         );
       }
     } catch (e) {

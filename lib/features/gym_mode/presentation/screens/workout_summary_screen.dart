@@ -10,6 +10,7 @@ import '../../domain/xp_service.dart';
 import '../../domain/level_up_notifier.dart';
 import 'plan_progress_screen.dart';
 import 'plan_summary_screen.dart';
+import '../../../../core/l10n.dart';
 
 class WorkoutSummaryScreen extends StatefulWidget {
   final WorkoutConfig config;
@@ -45,7 +46,10 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
   int get _totalReps =>
       _sets.fold<int>(0, (sum, s) => sum + s.leftReps + s.rightReps);
 
-  int get _earnedXp => 10 + (_totalReps ~/ 2);
+  bool get _isTimed => widget.config.exercise.isTimed;
+
+  // Zeitübung: _totalReps sind Sekunden → 1 XP pro 5 s
+  int get _earnedXp => 10 + (_isTimed ? _totalReps ~/ 5 : _totalReps ~/ 2);
 
   int get _bestSet => _sets.isEmpty
       ? 0
@@ -127,13 +131,13 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
 
     Widget field(String label, TextEditingController c) => TextField(
           controller: c,
-          autofocus: label != 'Rechts',
+          autofocus: label != t('Rechts', 'Right'),
           keyboardType: TextInputType.number,
           style: const TextStyle(color: Colors.white, fontSize: 18),
           decoration: InputDecoration(
             labelText: label,
             labelStyle: const TextStyle(color: Colors.white54),
-            suffixText: 'Reps',
+            suffixText: _isTimed ? 's' : 'Reps',
             suffixStyle: const TextStyle(color: Colors.white38),
           ),
         );
@@ -142,27 +146,28 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF17171F),
-        title: Text('Satz ${index + 1} korrigieren',
+        title: Text(t('Satz ${index + 1} korrigieren', 'Correct set ${index + 1}'),
             style: const TextStyle(color: Colors.white)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: _isDual
-              ? [field('Links', leftCtrl), const SizedBox(height: 8), field('Rechts', rightCtrl)]
-              : [field('Wiederholungen', leftCtrl)],
+              ? [field(t('Links', 'Left'), leftCtrl), const SizedBox(height: 8), field(t('Rechts', 'Right'), rightCtrl)]
+              : [field(_isTimed ? t('Sekunden', 'Seconds') : t('Wiederholungen', 'Reps'), leftCtrl)],
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Abbrechen')),
+              child: Text(t('Abbrechen', 'Cancel'))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Speichern')),
+              child: Text(t('Speichern', 'Save'))),
         ],
       ),
     );
     if (ok != true) return;
 
-    final l = (int.tryParse(leftCtrl.text.trim()) ?? set.leftReps).clamp(0, 999);
+    final l = (int.tryParse(leftCtrl.text.trim()) ?? set.leftReps)
+        .clamp(0, _isTimed ? 3600 : 999);
     final r = _isDual
         ? (int.tryParse(rightCtrl.text.trim()) ?? set.rightReps).clamp(0, 999)
         : 0;
@@ -190,7 +195,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
     final isDual = trackingConfigs[widget.config.exercise]?.mode ==
         TrackingMode.dualIndependent;
 
-    final advice = calculateWeightAdvice(
+    final advice = _isTimed ? null : calculateWeightAdvice(
       currentWeight: widget.config.weightKg,
       targetReps: widget.config.targetReps,
       sets: _sets,
@@ -212,8 +217,8 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                       const Icon(Icons.emoji_events,
                           color: Colors.cyanAccent, size: 52),
                       const SizedBox(height: 10),
-                      const Text(
-                        'Übung abgeschlossen',
+                      Text(
+                        t('Übung abgeschlossen', 'Exercise completed'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white,
@@ -244,7 +249,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                               const Icon(Icons.bolt,
                                   color: Colors.cyanAccent, size: 18),
                               const SizedBox(width: 6),
-                              Text('+$_earnedXp XP für diese Übung',
+                              Text(t('+$_earnedXp XP für diese Übung', '+$_earnedXp XP for this exercise'),
                                   style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w600,
@@ -272,13 +277,13 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                               ),
                             ],
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
                               Icon(Icons.military_tech, color: Colors.white),
                               SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'Neuer Rekord: bester Satz mit diesem Gewicht!',
+                                  t('Neuer Rekord: bester Satz mit diesem Gewicht!', 'New record: best set with this weight!'),
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
@@ -296,17 +301,21 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                               children: [
                                 Expanded(
                                     child: _StatBox(
-                                        label: 'LINKS', value: '$totalLeft')),
+                                        label: t('LINKS', 'LEFT'), value: '$totalLeft')),
                                 const SizedBox(width: 12),
                                 Expanded(
                                     child: _StatBox(
-                                        label: 'RECHTS', value: '$totalRight')),
+                                        label: t('RECHTS', 'RIGHT'), value: '$totalRight')),
                               ],
                             )
-                          : _StatBox(label: 'REPS GESAMT', value: '$totalReps'),
+                          : _isTimed
+                              ? _StatBox(
+                                  label: t('ZEIT GEHALTEN', 'TIME HELD'),
+                                  value: formatSeconds(totalReps))
+                              : _StatBox(label: t('REPS GESAMT', 'TOTAL REPS'), value: '$totalReps'),
                       const SizedBox(height: 12),
                       _StatBox(
-                        label: 'GESAMTDAUER',
+                        label: t('GESAMTDAUER', 'TOTAL DURATION'),
                         value: _format(widget.totalElapsed),
                       ),
                       if (advice != null) ...[
@@ -348,8 +357,10 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                         ),
                       ],
                       const SizedBox(height: 20),
-                      const Text(
-                        'Falsch gezählt? Tipp auf einen Satz, um die Reps zu korrigieren.',
+                      Text(
+                        _isTimed
+                            ? t('Tipp auf einen Satz, um die Zeit zu korrigieren.', 'Tap a set to correct the time.')
+                            : t('Falsch gezählt? Tipp auf einen Satz, um die Reps zu korrigieren.', 'Miscounted? Tap a set to correct the reps.'),
                         style: TextStyle(color: Colors.white38, fontSize: 12),
                       ),
                       const SizedBox(height: 10),
@@ -367,7 +378,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                           child: Row(
                             children: [
                               Text(
-                                'Satz ${i + 1}',
+                                t('Satz ${i + 1}', 'Set ${i + 1}'),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
@@ -377,7 +388,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                               Text(
                                 isDual
                                     ? 'L ${_sets[i].leftReps} · R ${_sets[i].rightReps}'
-                                    : '${_sets[i].leftReps} Reps',
+                                    : formatAmount(widget.config.exercise, _sets[i].leftReps),
                                 style: const TextStyle(color: Colors.white54),
                               ),
                               const SizedBox(width: 12),
@@ -428,7 +439,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                         ),
                       ),
                       child: Text(
-                        isLastInPlan ? 'Training beenden' : 'Weiter zum Trainingsplan',
+                        isLastInPlan ? t('Training beenden', 'End workout') : t('Weiter zum Trainingsplan', 'Continue to workout plan'),
                         style: const TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 16),
                       ),
@@ -494,20 +505,20 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
           context: context,
           builder: (ctx) => AlertDialog(
             backgroundColor: const Color(0xFF17171F),
-            title: const Text('Training beenden?',
+            title: Text(t('Training beenden?', 'End workout?'),
                 style: TextStyle(color: Colors.white)),
-            content: const Text(
-              'Willst du wirklich das Training beenden?',
+            content: Text(
+              t('Willst du wirklich das Training beenden?', 'Do you really want to end the workout?'),
               style: TextStyle(color: Colors.white70),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Abbrechen'),
+                child: Text(t('Abbrechen', 'Cancel')),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Beenden',
+                child: Text(t('Beenden', 'End'),
                     style: TextStyle(color: Colors.redAccent)),
               ),
             ],

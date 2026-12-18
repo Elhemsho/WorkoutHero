@@ -35,7 +35,7 @@
             android:id="@+id/widget_streak_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Wochen"
+            android:text="@string/widget_weeks"
             android:textColor="#80FFFFFF"
             android:textSize="11sp" />
     </LinearLayout>

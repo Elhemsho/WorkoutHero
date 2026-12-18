@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../gym_mode/domain/badge_service.dart';
 import '../../domain/friends_service.dart';
+import '../../../../core/l10n.dart';
 
 class FriendProfileScreen extends StatelessWidget {
   final PublicProfile profile;
@@ -90,7 +91,7 @@ class FriendProfileScreen extends StatelessWidget {
                 stat('STREAK', '${profile.streak}', Icons.local_fire_department,
                     Colors.orange),
                 const SizedBox(width: 10),
-                stat('TRAININGS', '${profile.totalWorkouts}',
+                stat(t('TRAININGS', 'WORKOUTS'), '${profile.totalWorkouts}',
                     Icons.event_available, const Color(0xFFB57BFF)),
                 const SizedBox(width: 10),
                 stat('REPS', '${profile.totalReps}', Icons.fitness_center,
@@ -98,7 +99,7 @@ class FriendProfileScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 28),
-            const Text('BESTE BADGES',
+            Text(t('BESTE BADGES', 'TOP BADGES'),
                 style: TextStyle(
                     color: Colors.white38,
                     fontSize: 11,
@@ -106,7 +107,7 @@ class FriendProfileScreen extends StatelessWidget {
                     fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             if (profile.topBadges.isEmpty)
-              const Text('Noch keine Badges freigeschaltet.',
+              Text(t('Noch keine Badges freigeschaltet.', 'No badges unlocked yet.'),
                   style: TextStyle(color: Colors.white38))
             else
               GridView.count(
@@ -141,7 +142,7 @@ class FriendProfileScreen extends StatelessWidget {
                                 maxLines: 2,
                                 style: const TextStyle(
                                     color: Colors.white70, fontSize: 9.5)),
-                            Text(b.tier,
+                            Text(tierLabel(b.tier),
                                 style: TextStyle(
                                     color: tierColor(b.tier),
                                     fontSize: 9,

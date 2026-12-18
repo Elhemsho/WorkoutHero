@@ -1,3 +1,4 @@
+import '../../../core/l10n.dart';
 enum MuscleGroup {
   biceps,
   triceps,
@@ -148,7 +149,7 @@ enum Exercise {
     EquipmentType.bodyweight,
   ),
   plank(
-    'Plank Variations',
+    'Plank',
     [MuscleWeight(MuscleGroup.abs, 1.0)],
     EquipmentType.bodyweight,
   ),
@@ -207,21 +208,25 @@ enum Exercise {
 
   bool get isAvailable => _available.contains(this);
 
+  /// Zeitübung: Es zählt die gehaltene Zeit (Sekunden) statt Wiederholungen.
+  /// Die Sekunden werden in SetResult.leftReps gespeichert, das Ziel in targetReps.
+  bool get isTimed => this == Exercise.plank;
+
   String get description =>
-      isAvailable ? 'Beide Arme, unabhängig gezählt' : 'Bald verfügbar';
+      isAvailable ? t('Beide Arme, unabhängig gezählt', 'Both arms, counted separately') : t('Bald verfügbar', 'Coming soon');
 }
 
 extension MuscleGroupLabel on MuscleGroup {
   String get label => switch (this) {
-        MuscleGroup.biceps => 'Bizeps',
-        MuscleGroup.triceps => 'Trizeps',
-        MuscleGroup.chest => 'Brust',
-        MuscleGroup.back => 'Rücken',
-        MuscleGroup.shoulders => 'Schultern',
-        MuscleGroup.abs => 'Bauch',
-        MuscleGroup.frontThigh => 'Oberschenkel vorne',
-        MuscleGroup.backThigh => 'Oberschenkel hinten',
-        MuscleGroup.glutes => 'Gesäß',
-        MuscleGroup.calves => 'Waden',
+        MuscleGroup.biceps => t('Bizeps', 'Biceps'),
+        MuscleGroup.triceps => t('Trizeps', 'Triceps'),
+        MuscleGroup.chest => t('Brust', 'Chest'),
+        MuscleGroup.back => t('Rücken', 'Back'),
+        MuscleGroup.shoulders => t('Schultern', 'Shoulders'),
+        MuscleGroup.abs => t('Bauch', 'Abs'),
+        MuscleGroup.frontThigh => t('Oberschenkel vorne', 'Front thighs'),
+        MuscleGroup.backThigh => t('Oberschenkel hinten', 'Back thighs'),
+        MuscleGroup.glutes => t('Gesäß', 'Glutes'),
+        MuscleGroup.calves => t('Waden', 'Calves'),
       };
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/support_service.dart';
+import '../../core/l10n.dart';
 
 /// Datenschutzerklärung (Stand Dezember 2026).
 /// TODO vor Veröffentlichung: Platzhalter [Vorname Nachname] und [Anschrift]
@@ -8,76 +9,77 @@ import '../../core/support_service.dart';
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
 
-  static const _sections = <(String, String)>[
+  static List<(String, String)> get _sections => [
     (
-      '1. Verantwortlicher',
-      '[Vorname Nachname]\n[Anschrift]\nE-Mail: ${SupportService.supportEmail}\n\n'
-          'Für alle Fragen zum Datenschutz kannst du dich jederzeit an diese Adresse wenden.'
+      t('1. Verantwortlicher', '1. Controller'),
+      t('Henrik Seebach\n64295 Darmstadt Berliner Allee 6b\nE-Mail: ${SupportService.supportEmail}\n\n'
+          'Für alle Fragen zum Datenschutz kannst du dich jederzeit an diese Adresse wenden.', 'Henrik Seebach\n64295 Darmstadt Berliner Allee 6b\nEmail: ${SupportService.supportEmail}\n\n' 'You can contact this address at any time with any questions about data protection.')
     ),
     (
-      '2. Welche Daten wir verarbeiten',
-      '• Konto: E-Mail-Adresse, Passwort (nur verschlüsselt gespeichert), Benutzername.\n'
+      t('2. Welche Daten wir verarbeiten', '2. What data we process'),
+      t('• Konto: E-Mail-Adresse, Passwort (nur verschlüsselt gespeichert), Benutzername.\n'
           '• Körperdaten: Größe, Gewicht, Geschlecht, Trainingserfahrung, Trainingsziel und Wochenziel.\n'
           '• Trainingsdaten: Trainingspläne, absolvierte Übungen, Sätze, Wiederholungen, Gewichte, Dauer, '
           'geschätzter Kalorienverbrauch, Highscores, XP, Level, Quests, Badges und Streak.\n'
           '• Soziale Funktionen: Freundschaftsanfragen und Freundschaften.\n'
           '• Nachrichten: Feedback, Problemmeldungen und Übungsanfragen, die du uns über die App schickst.\n'
-          '• App-Einstellungen: z.B. Sound und Erinnerungen.'
+          '• App-Einstellungen: z.B. Sound und Erinnerungen.', '• Account: email address, password (stored encrypted only), username.\n' '• Body data: height, weight, gender, training experience, training goal and weekly goal.\n' '• Training data: workout plans, completed exercises, sets, reps, weights, duration, ' 'estimated calories burned, highscores, XP, level, quests, badges and streak.\n' '• Social features: friend requests and friendships.\n' '• Messages: feedback, bug reports and exercise requests you send us through the app.\n' '• App settings: e.g. sound and reminders.')
     ),
     (
-      '3. Kamera',
-      'Die App nutzt die Kamera, um deine Bewegungen zu erkennen und Wiederholungen zu zählen. '
+      t('3. Kamera', '3. Camera'),
+      t('Die App nutzt die Kamera, um deine Bewegungen zu erkennen und Wiederholungen zu zählen. '
           'Die Auswertung passiert ausschließlich auf deinem Gerät (Google ML Kit, On-Device). '
           'Kamerabilder und Videos werden weder gespeichert noch hochgeladen oder an uns oder Dritte übertragen. '
-          'Gespeichert wird nur das Ergebnis, also z.B. die Anzahl der Wiederholungen.'
+          'Gespeichert wird nur das Ergebnis, also z.B. die Anzahl der Wiederholungen.', 'The app uses the camera to recognize your movements and count reps. ' 'Processing happens exclusively on your device (Google ML Kit, on-device). ' 'Camera images and videos are neither stored nor uploaded or transmitted to us or third parties. ' 'Only the result is saved, e.g. the number of reps.')
     ),
     (
-      '4. Zwecke und Rechtsgrundlagen',
-      '• Bereitstellung der App und deines Kontos (Art. 6 Abs. 1 lit. b DSGVO – Vertrag).\n'
+      t('4. Zwecke und Rechtsgrundlagen', '4. Purposes and legal bases'),
+      t('• Bereitstellung der App und deines Kontos (Art. 6 Abs. 1 lit. b DSGVO – Vertrag).\n'
           '• Körper- und Trainingsdaten für Statistiken, Kalorienschätzung und Fortschritt. '
           'Soweit es sich dabei um Gesundheitsdaten handelt, verarbeiten wir sie auf Grundlage deiner '
           'ausdrücklichen Einwilligung (Art. 9 Abs. 2 lit. a DSGVO), die du bei der Eingabe gibst. '
           'Du kannst sie jederzeit widerrufen, indem du die Daten änderst oder dein Konto löschst.\n'
-          '• Beantwortung deiner Nachrichten (Art. 6 Abs. 1 lit. b und f DSGVO).'
+          '• Beantwortung deiner Nachrichten (Art. 6 Abs. 1 lit. b und f DSGVO).', '• Providing the app and your account (Art. 6(1)(b) GDPR – contract).\n' '• Body and training data for statistics, calorie estimates and progress. ' 'Insofar as this is health data, we process it on the basis of your ' 'explicit consent (Art. 9(2)(a) GDPR), which you give when entering it. ' 'You can withdraw it at any time by changing the data or deleting your account.\n' '• Answering your messages (Art. 6(1)(b) and (f) GDPR).')
     ),
     (
-      '5. Was deine Freunde sehen',
-      'Andere Nutzer können dich über deinen Benutzernamen finden und sehen dabei nur Benutzername und Level. '
+      t('5. Was deine Freunde sehen', '5. What your friends see'),
+      t('Andere Nutzer können dich über deinen Benutzernamen finden und sehen dabei nur Benutzername und Level. '
           'Nur bestätigte Freunde sehen zusätzlich Streak, Anzahl Trainings, Gesamt-Wiederholungen und deine besten Badges. '
-          'Körperdaten, Trainingspläne und einzelne Trainings sind für niemanden außer dir sichtbar.'
+          'Körperdaten, Trainingspläne und einzelne Trainings sind für niemanden außer dir sichtbar.', 'Other users can find you by your username and only see your username and level. ' 'Only confirmed friends additionally see your streak, number of workouts, total reps and your top badges. ' 'Body data, workout plans and individual workouts are not visible to anyone but you.')
     ),
     (
-      '6. Speicherort und Dienstleister',
-      'Deine Daten werden bei Supabase (Supabase Pte. Ltd.) gespeichert, auf Servern in Frankfurt am Main, Deutschland. '
+      t('6. Speicherort und Dienstleister', '6. Storage location and service providers'),
+      t('Deine Daten werden bei Supabase (Supabase Pte. Ltd.) gespeichert, auf Servern in Frankfurt am Main, Deutschland. '
           'Mit Supabase besteht ein Vertrag zur Auftragsverarbeitung. '
           'Die Bewegungserkennung (Google ML Kit) läuft lokal auf deinem Gerät. '
           'Für das Homescreen-Widget werden Streak-Daten lokal auf deinem Gerät gespeichert. '
           'Erinnerungen werden lokal auf deinem Gerät geplant, es wird kein Push-Dienst eines Dritten genutzt. '
-          'System-E-Mails (z.B. Code zum Zurücksetzen des Passworts) werden über den Mailserver von Google (Gmail) versendet; '
-          'dabei wird deine E-Mail-Adresse an Google übermittelt.'
+          'System-E-Mails (z.B. Bestätigungscode bei der Registrierung oder Code zum Zurücksetzen des Passworts) werden über den Mailserver von Google (Gmail) versendet. '
+          'Nachrichten, die du uns über die App schickst (Feedback, Problemmeldungen, Übungswünsche), werden an unser Support-Postfach bei Google (Gmail) weitergeleitet. '
+          'Dabei werden deine E-Mail-Adresse, dein Benutzername und der Inhalt der Nachricht an Google übermittelt.', 'Your data is stored with Supabase (Supabase Pte. Ltd.) on servers in Frankfurt am Main, Germany. ' 'A data processing agreement is in place with Supabase. ' 'Motion detection (Google ML Kit) runs locally on your device. ' 'For the home screen widget, streak data is stored locally on your device. ' 'Reminders are scheduled locally on your device; no third-party push service is used. ' 'System emails (e.g. the sign-up confirmation code or the password reset code) are sent via Google\'s mail server (Gmail). ' 'Messages you send us through the app (feedback, bug reports, exercise requests) are forwarded to our support inbox at Google (Gmail). ' 'Your email address, username and the message content are transmitted to Google in the process.')
     ),
     (
-      '7. Speicherdauer',
-      'Wir speichern deine Daten, solange dein Konto besteht. '
+      t('7. Speicherdauer', '7. Retention period'),
+      t('Wir speichern deine Daten, solange dein Konto besteht. '
           'Wenn du dein Konto löschst, werden alle Konto-, Körper- und Trainingsdaten sofort und endgültig gelöscht. '
-          'Nachrichten an den Support werden dabei anonymisiert.'
+          'Nachrichten an den Support werden dabei anonymisiert.', 'We store your data as long as your account exists. ' 'If you delete your account, all account, body and training data is deleted immediately and permanently. ' 'Messages to support are anonymized in the process.')
     ),
     (
-      '8. Deine Rechte',
-      'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, '
+      t('8. Deine Rechte', '8. Your rights'),
+      t('Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, '
           'Datenübertragbarkeit und Widerspruch sowie das Recht, erteilte Einwilligungen jederzeit zu widerrufen. '
           'Dein Konto und alle Daten kannst du direkt in der App unter Einstellungen → Konto löschen entfernen. '
           'Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, '
-          'z.B. beim Hessischen Beauftragten für Datenschutz und Informationsfreiheit.'
+          'z.B. beim Hessischen Beauftragten für Datenschutz und Informationsfreiheit.', 'You have the right to access, rectification, erasure, restriction of processing, ' 'data portability and objection, as well as the right to withdraw consent at any time. ' 'You can delete your account and all data directly in the app under Settings → Delete account. ' 'You can also lodge a complaint with a data protection supervisory authority, ' 'e.g. the Hessian Commissioner for Data Protection and Freedom of Information.')
     ),
     (
-      '9. Kinder',
-      'Die App richtet sich an Personen ab 16 Jahren.'
+      t('9. Kinder', '9. Children'),
+      t('Die App richtet sich an Personen ab 16 Jahren.', 'The app is intended for people aged 16 and over.')
     ),
     (
-      '10. Änderungen',
-      'Wir passen diese Datenschutzerklärung an, wenn sich die App ändert. '
-          'Die aktuelle Version findest du immer in der App.'
+      t('10. Änderungen', '10. Changes'),
+      t('Wir passen diese Datenschutzerklärung an, wenn sich die App ändert. '
+          'Die aktuelle Version findest du immer in der App.', 'We update this privacy policy when the app changes. ' 'You can always find the current version in the app.')
     ),
   ];
 
@@ -87,19 +89,19 @@ class PrivacyPolicyScreen extends StatelessWidget {
       backgroundColor: const Color(0xFF0D0D12),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: const Text('Datenschutz'),
+        title: Text(t('Datenschutz', 'Privacy')),
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
           children: [
-            const Text('Datenschutzerklärung',
+            Text(t('Datenschutzerklärung', 'Privacy policy'),
                 style: TextStyle(
                     color: Colors.white,
                     fontSize: 22,
                     fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            const Text('Stand: Dezember 2026',
+            Text(t('Stand: Dezember 2026', 'Last updated: December 2026'),
                 style: TextStyle(color: Colors.white38, fontSize: 12)),
             const SizedBox(height: 20),
             for (final (title, body) in _sections) ...[

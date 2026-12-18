@@ -23,7 +23,10 @@ class WorkoutHistoryEntry {
     this.caloriesBurned,
   });
 
-  int get totalReps => results.values.fold<int>(
+  int get totalReps => results.entries
+      .where((e) => !e.key.isTimed)
+      .map((e) => e.value)
+      .fold<int>(
       0,
       (sum, sets) =>
           sum + sets.fold<int>(0, (s, r) => s + r.leftReps + r.rightReps));

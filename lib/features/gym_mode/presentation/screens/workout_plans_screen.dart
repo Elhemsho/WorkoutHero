@@ -5,6 +5,7 @@ import 'workout_plan_edit_screen.dart';
 import 'set_config_screen.dart';
 import '../../domain/workout_session.dart';
 import 'plan_progress_screen.dart';
+import '../../../../core/l10n.dart';
 
 class WorkoutPlansScreen extends StatefulWidget {
   const WorkoutPlansScreen({super.key});
@@ -43,22 +44,22 @@ class _WorkoutPlansScreenState extends State<WorkoutPlansScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF17171F),
-        title: const Text('Neuer Trainingsplan',
+        title: Text(t('Neuer Trainingsplan', 'New workout plan'),
             style: TextStyle(color: Colors.white)),
         content: TextField(
           controller: controller,
           autofocus: true,
           style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(hintText: 'Name des Plans'),
+          decoration: InputDecoration(hintText: t('Name des Plans', 'Plan name')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Abbrechen'),
+            child: Text(t('Abbrechen', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Erstellen'),
+            child: Text(t('Erstellen', 'Create')),
           ),
         ],
       ),
@@ -87,8 +88,8 @@ class _WorkoutPlansScreenState extends State<WorkoutPlansScreen> {
   void _startPlan(WorkoutPlan plan) {
   if (plan.exercises.length < 3) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Ein Trainingsplan braucht mindestens 3 Übungen. Tipp auf den Stift, um Übungen hinzuzufügen.'),
+      SnackBar(
+        content: Text(t('Ein Trainingsplan braucht mindestens 3 Übungen. Tipp auf den Stift, um Übungen hinzuzufügen.', 'A workout plan needs at least 3 exercises. Tap the pencil to add exercises.')),
       ),
     );
     return;
@@ -96,9 +97,9 @@ class _WorkoutPlansScreenState extends State<WorkoutPlansScreen> {
   final available = plan.exercises.where((e) => e.isAvailable).toList();
   if (available.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-            'Noch keine spielbare Übung in diesem Plan. Bicep Curls, Push-ups oder Squats hinzufügen, um zu starten.'),
+            t('Noch keine spielbare Übung in diesem Plan. Bicep Curls, Push-ups oder Squats hinzufügen, um zu starten.', 'No playable exercise in this plan yet. Add Bicep Curls, Push-ups or Squats to start.')),
       ),
     );
     return;
@@ -121,7 +122,7 @@ class _WorkoutPlansScreenState extends State<WorkoutPlansScreen> {
       backgroundColor: const Color(0xFF0D0D12),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: const Text('Trainingspläne'),
+        title: Text(t('Trainingspläne', 'Workout plans')),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
@@ -132,9 +133,9 @@ class _WorkoutPlansScreenState extends State<WorkoutPlansScreen> {
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : _plans.isEmpty
-              ? const Center(
+              ? Center(
                   child: Text(
-                    'Noch keine Trainingspläne.\nErstell einen mit dem + oben.',
+                    t('Noch keine Trainingspläne.\nErstell einen mit dem + oben.', 'No workout plans yet.\nCreate one with the + at the top.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white54),
                   ),
@@ -178,8 +179,8 @@ class _WorkoutPlansScreenState extends State<WorkoutPlansScreen> {
                                       const SizedBox(height: 4),
                                       Text(
                                         plan.exercises.length < 3
-                                            ? '${plan.exercises.length} Übungen · mind. 3 nötig'
-                                            : '${plan.exercises.length} Übungen',
+                                            ? t('${plan.exercises.length} Übungen · mind. 3 nötig', '${plan.exercises.length} exercises · at least 3 needed')
+                                            : t('${plan.exercises.length} Übungen', '${plan.exercises.length} exercises'),
                                         style: TextStyle(
                                             color: plan.exercises.length < 3
                                                 ? Colors.orangeAccent

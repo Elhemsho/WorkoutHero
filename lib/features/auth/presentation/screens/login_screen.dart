@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/supabase_config.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
+import 'verify_email_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/l10n.dart';
 
 
 class LoginScreen extends StatefulWidget {
@@ -30,15 +32,27 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   } on AuthException catch (e) {
   final m = e.message.toLowerCase();
+  if (m.contains('email not confirmed')) {
+    // Neuen Code schicken und direkt zur Code-Eingabe
+    final email = _emailController.text.trim();
+    try {
+      await SupabaseConfig.client.auth.resend(type: OtpType.signup, email: email);
+    } catch (_) {}
+    if (mounted) {
+      Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => VerifyEmailScreen(email: email)));
+    }
+    return;
+  }
   setState(() => _error = m.contains('invalid login credentials')
-      ? 'Ungültige Anmeldedaten. Bitte E-Mail und Passwort prüfen.'
+      ? t('Ungültige Anmeldedaten. Bitte E-Mail und Passwort prüfen.', 'Invalid login details. Please check email and password.')
       : m.contains('email not confirmed')
-          ? 'E-Mail-Adresse noch nicht bestätigt.'
+          ? t('E-Mail-Adresse noch nicht bestätigt.', 'Email address not confirmed yet.')
           : m.contains('rate limit') || m.contains('too many requests')
-              ? 'Zu viele Versuche. Bitte kurz warten.'
-              : 'Anmeldung fehlgeschlagen.');
+              ? t('Zu viele Versuche. Bitte kurz warten.', 'Too many attempts. Please wait a moment.')
+              : t('Anmeldung fehlgeschlagen.', 'Login failed.'));
 } catch (e) {
-  setState(() => _error = 'Unerwarteter Fehler.');
+  setState(() => _error = t('Unerwarteter Fehler.', 'Unexpected error.'));
 } finally {
   if (mounted) setState(() => _loading = false);
 }
@@ -80,22 +94,22 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Willkommen zurück',
+                  Text(
+                    t('Willkommen zurück', 'Welcome back'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white54, fontSize: 14),
                   ),
                   const SizedBox(height: 40),
                   _AuthField(
                     controller: _emailController,
-                    hint: 'E-Mail',
+                    hint: t('E-Mail', 'Email'),
                     icon: Icons.email_outlined,
                     keyboardType: TextInputType.emailAddress,
                   ),
                   const SizedBox(height: 14),
                   _AuthField(
                     controller: _passwordController,
-                    hint: 'Passwort',
+                    hint: t('Passwort', 'Password'),
                     icon: Icons.lock_outline,
                     obscure: true,
                   ),
@@ -124,7 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: CircularProgressIndicator(
                                   strokeWidth: 2, color: Colors.white),
                             )
-                          : const Text('Anmelden',
+                          : Text(t('Anmelden', 'Log in'),
                               style: TextStyle(
                                   fontWeight: FontWeight.bold, fontSize: 16)),
                     ),
@@ -138,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               initialEmail: _emailController.text.trim()),
                         ),
                       ),
-                      child: const Text('Passwort vergessen?',
+                      child: Text(t('Passwort vergessen?', 'Forgot password?'),
                           style: TextStyle(color: Colors.white54)),
                     ),
                   ),
@@ -151,8 +165,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               builder: (_) => const RegisterScreen()),
                         );
                       },
-                      child: const Text(
-                        'Noch kein Konto? Jetzt registrieren',
+                      child: Text(
+                        t('Noch kein Konto? Jetzt registrieren', 'No account yet? Sign up now'),
                         style: TextStyle(color: Colors.white54),
                       ),
                     ),

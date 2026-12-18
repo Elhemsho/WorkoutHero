@@ -5,7 +5,9 @@ import '../../domain/workout_config.dart';
 import '../../../pose_tracking/presentation/screens/camera_preview_screen.dart';
 import '../../domain/recent_exercises.dart';
 import '../../domain/workout_session.dart';
+import '../../domain/set_result.dart';
 import '../widgets/exercise_info_dialog.dart';
+import '../../../../core/l10n.dart';
 
 double _weightStep(double current) {
   if (current % 5 == 0) return 2.5;
@@ -41,7 +43,10 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
   final sets = await SupabaseKV.getInt('${prefix}_sets') ?? 3;
   final isBodyweight = widget.exercise.equipmentType == EquipmentType.bodyweight;
   final weight = await SupabaseKV.getDouble('${prefix}_weight') ?? (isBodyweight ? 0 : 10);
-  final targetReps = await SupabaseKV.getInt('${prefix}_targetReps') ?? 12;
+  var targetReps = await SupabaseKV.getInt('${prefix}_targetReps') ??
+      (widget.exercise.isTimed ? 30 : 12);
+  // Zeitübung: alte Rep-Werte (z.B. 12) als zu kurz behandeln
+  if (widget.exercise.isTimed && targetReps < 15) targetReps = 30;
   final restSeconds = await SupabaseKV.getInt('${prefix}_restSeconds') ?? 120;
   if (mounted) {
     setState(() {
@@ -70,7 +75,7 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF17171F),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-        title: const Text('Gewicht eingeben',
+        title: Text(t('Gewicht eingeben', 'Enter weight'),
             style: TextStyle(color: Colors.white)),
         content: TextField(
           controller: controller,
@@ -86,7 +91,7 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Abbrechen'),
+            child: Text(t('Abbrechen', 'Cancel')),
           ),
           TextButton(
             onPressed: () {
@@ -94,7 +99,7 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
                   controller.text.replaceAll(',', '.'));
               Navigator.pop(ctx, parsed);
             },
-            child: const Text('Übernehmen'),
+            child: Text(t('Übernehmen', 'Apply')),
           ),
         ],
       ),
@@ -147,7 +152,7 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Freies Training — zählt nicht in deine Trainingsplan-Statistiken.',
+                    t('Freies Training — zählt nicht in deine Trainingsplan-Statistiken.', 'Free training — doesn\'t count toward your workout plan stats.'),
                     style: const TextStyle(color: Colors.white38, fontSize: 11.5),
                   ),
                 ),
@@ -160,7 +165,7 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
             child: Column(
               children: [
                 _Stepper(
-                  label: 'SÄTZE',
+                  label: t('SÄTZE', 'SETS'),
                   value: '$_sets',
                   onMinus: () => setState(() => _sets = (_sets - 1).clamp(1, 10)),
                   onPlus: () => setState(() => _sets = (_sets + 1).clamp(1, 10)),
@@ -168,8 +173,8 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
                 const SizedBox(height: 16),
                 _Stepper(
                   label: widget.exercise.equipmentType == EquipmentType.bodyweight
-                      ? 'ZUSATZGEWICHT (kg)'
-                      : 'GEWICHT (kg)',
+                      ? t('ZUSATZGEWICHT (kg)', 'EXTRA WEIGHT (kg)')
+                      : t('GEWICHT (kg)', 'WEIGHT (kg)'),
                   value: _weight.toStringAsFixed(1),
                   onMinus: () => setState(
                       () => _weight = (_weight - _weightStep(_weight)).clamp(0, 300)),
@@ -178,18 +183,28 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
                   onValueTap: _editWeightManually,
                 ),
                 const SizedBox(height: 16),
-                _Stepper(
-                  label: 'ZIEL-WIEDERHOLUNGEN',
-                  value: '$_targetReps',
-                  onMinus: () => setState(
-                      () => _targetReps = (_targetReps - 1).clamp(1, 50)),
-                  onPlus: () => setState(
-                      () => _targetReps = (_targetReps + 1).clamp(1, 50)),
-                ),
+                if (widget.exercise.isTimed)
+                  _Stepper(
+                    label: t('ZIELZEIT', 'TARGET TIME'),
+                    value: formatSeconds(_targetReps),
+                    onMinus: () => setState(() => _targetReps =
+                        (_targetReps - (_targetReps > 60 ? 15 : 5)).clamp(10, 600)),
+                    onPlus: () => setState(() => _targetReps =
+                        (_targetReps + (_targetReps >= 60 ? 15 : 5)).clamp(10, 600)),
+                  )
+                else
+                  _Stepper(
+                    label: t('ZIEL-WIEDERHOLUNGEN', 'TARGET REPS'),
+                    value: '$_targetReps',
+                    onMinus: () => setState(
+                        () => _targetReps = (_targetReps - 1).clamp(1, 50)),
+                    onPlus: () => setState(
+                        () => _targetReps = (_targetReps + 1).clamp(1, 50)),
+                  ),
                 if (_sets > 1) ...[
                   const SizedBox(height: 16),
                   _Stepper(
-                    label: 'PAUSE (Sek.)',
+                    label: t('PAUSE (Sek.)', 'REST (sec.)'),
                     value: '$_restSeconds',
                     onMinus: () => setState(
                         () => _restSeconds = (_restSeconds - 15).clamp(15, 300)),
@@ -231,7 +246,7 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
-            child: const Text('Weiter',
+            child: Text(t('Weiter', 'Next'),
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           ),
         ),

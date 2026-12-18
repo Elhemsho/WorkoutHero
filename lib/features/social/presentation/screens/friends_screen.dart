@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../domain/friends_service.dart';
 import 'friend_profile_screen.dart';
+import '../../../../core/l10n.dart';
 
 const _bg = Color(0xFF0D0D12);
 const _card = Color(0xFF17171F);
@@ -80,9 +81,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
     try {
       await FriendsService.sendRequest(p.id);
       setState(() => _outgoing.add(p.id));
-      _snack('Anfrage an ${p.username} gesendet');
+      _snack(t('Anfrage an ${p.username} gesendet', 'Request sent to ${p.username}'));
     } catch (e) {
-      _snack('Anfrage nicht möglich (evtl. schon angefragt)');
+      _snack(t('Anfrage nicht möglich (evtl. schon angefragt)', 'Request not possible (maybe already sent)'));
     }
   }
 
@@ -101,15 +102,15 @@ class _FriendsScreenState extends State<FriendsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: _card,
-        title: Text('${r.profile.username} entfernen?',
+        title: Text(t('${r.profile.username} entfernen?', 'Remove ${r.profile.username}?'),
             style: const TextStyle(color: Colors.white)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Abbrechen')),
+              child: Text(t('Abbrechen', 'Cancel'))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Entfernen',
+              child: Text(t('Entfernen', 'Remove'),
                   style: TextStyle(color: Colors.redAccent))),
         ],
       ),
@@ -128,13 +129,13 @@ class _FriendsScreenState extends State<FriendsScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
           backgroundColor: _card,
-          title: const Text('Benutzername', style: TextStyle(color: Colors.white)),
+          title: Text(t('Benutzername', 'Username'), style: TextStyle(color: Colors.white)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Damit dich Freunde finden können. 3–20 Zeichen, nur Kleinbuchstaben, Zahlen und _.',
+              Text(
+                t('Damit dich Freunde finden können. 3–20 Zeichen, nur Kleinbuchstaben, Zahlen und _.', 'So friends can find you. 3–20 characters, only lowercase letters, numbers and _.'),
                 style: TextStyle(color: Colors.white54, fontSize: 12.5),
               ),
               const SizedBox(height: 12),
@@ -153,7 +154,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Abbrechen')),
+                child: Text(t('Abbrechen', 'Cancel'))),
             TextButton(
               onPressed: () async {
                 final res = await FriendsService.setUsername(ctrl.text);
@@ -161,14 +162,14 @@ class _FriendsScreenState extends State<FriendsScreen> {
                   case UsernameResult.ok:
                     if (ctx.mounted) Navigator.pop(ctx, ctrl.text.trim().toLowerCase());
                   case UsernameResult.invalid:
-                    setD(() => error = 'Nur a–z, 0–9 und _, 3–20 Zeichen');
+                    setD(() => error = t('Nur a–z, 0–9 und _, 3–20 Zeichen', 'Only a–z, 0–9 and _, 3–20 characters'));
                   case UsernameResult.taken:
-                    setD(() => error = 'Schon vergeben');
+                    setD(() => error = t('Schon vergeben', 'Already taken'));
                   case UsernameResult.error:
-                    setD(() => error = 'Fehler, bitte nochmal versuchen');
+                    setD(() => error = t('Fehler, bitte nochmal versuchen', 'Error, please try again'));
                 }
               },
-              child: const Text('Speichern'),
+              child: Text(t('Speichern', 'Save')),
             ),
           ],
         ),
@@ -186,7 +187,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
       backgroundColor: _bg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: const Text('Freunde'),
+        title: Text(t('Freunde', 'Friends')),
         actions: [
           if (_username != null)
             TextButton(
@@ -217,12 +218,12 @@ class _FriendsScreenState extends State<FriendsScreen> {
         children: [
           const Icon(Icons.group_outlined, color: Colors.white38, size: 64),
           const SizedBox(height: 16),
-          const Text('Leg einen Benutzernamen fest',
+          Text(t('Leg einen Benutzernamen fest', 'Choose a username'),
               style: TextStyle(
                   color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          const Text(
-            'Darüber können dich Freunde finden und dein Level, deinen Streak und deine besten Badges sehen.',
+          Text(
+            t('Darüber können dich Freunde finden und dein Level, deinen Streak und deine besten Badges sehen.', 'Friends can find you by it and see your level, your streak and your top badges.'),
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white54, fontSize: 13),
           ),
@@ -238,7 +239,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14)),
               ),
-              child: const Text('Benutzernamen wählen',
+              child: Text(t('Benutzernamen wählen', 'Choose username'),
                   style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ),
@@ -269,7 +270,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
           onChanged: _onSearchChanged,
           style: const TextStyle(color: Colors.white),
           decoration: InputDecoration(
-            hintText: 'Benutzername suchen …',
+            hintText: t('Benutzername suchen …', 'Search username …'),
             hintStyle: const TextStyle(color: Colors.white38),
             prefixIcon: const Icon(Icons.search, color: Colors.white38),
             suffixIcon: _searching
@@ -290,16 +291,16 @@ class _FriendsScreenState extends State<FriendsScreen> {
           ),
         ),
         if (_results.isNotEmpty) ...[
-          _section('SUCHERGEBNISSE'),
+          _section(t('SUCHERGEBNISSE', 'SEARCH RESULTS')),
           for (final p in _results)
             _PersonTile(
               profile: p,
               trailing: friendIds.contains(p.id)
-                  ? const _StatusText('Befreundet')
+                  ? _StatusText(t('Befreundet', 'Friends'))
                   : _outgoing.contains(p.id)
-                      ? const _StatusText('Angefragt')
+                      ? _StatusText(t('Angefragt', 'Requested'))
                       : incomingIds.contains(p.id)
-                          ? const _StatusText('Hat dich angefragt')
+                          ? _StatusText(t('Hat dich angefragt', 'Requested you'))
                           : IconButton(
                               icon: const Icon(Icons.person_add_alt_1,
                                   color: Colors.cyanAccent),
@@ -307,14 +308,14 @@ class _FriendsScreenState extends State<FriendsScreen> {
                             ),
             ),
         ] else if (_searchCtrl.text.trim().length >= 2 && !_searching) ...[
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 16),
-            child: Text('Niemand gefunden.',
+            child: Text(t('Niemand gefunden.', 'No one found.'),
                 style: TextStyle(color: Colors.white38)),
           ),
         ],
         if (_incoming.isNotEmpty) ...[
-          _section('ANFRAGEN'),
+          _section(t('ANFRAGEN', 'REQUESTS')),
           for (final r in _incoming)
             _PersonTile(
               profile: r.profile,
@@ -333,7 +334,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               ),
             ),
         ],
-        _section('FREUNDE (${_friends.length})'),
+        _section(t('FREUNDE (${_friends.length})', 'FRIENDS (${_friends.length})')),
         if (_friends.isEmpty)
           Container(
             padding: const EdgeInsets.all(18),
@@ -342,8 +343,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: Colors.white12),
             ),
-            child: const Text(
-              'Noch keine Freunde. Such oben nach einem Benutzernamen und schick eine Anfrage.',
+            child: Text(
+              t('Noch keine Freunde. Such oben nach einem Benutzernamen und schick eine Anfrage.', 'No friends yet. Search for a username above and send a request.'),
               style: TextStyle(color: Colors.white54, fontSize: 13),
             ),
           )
@@ -359,9 +360,9 @@ class _FriendsScreenState extends State<FriendsScreen> {
               trailing: const Icon(Icons.chevron_right, color: Colors.white24),
             ),
         if (_friends.isNotEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 8),
-            child: Text('Lange drücken zum Entfernen',
+            child: Text(t('Lange drücken zum Entfernen', 'Long-press to remove'),
                 style: TextStyle(color: Colors.white24, fontSize: 11)),
           ),
       ],

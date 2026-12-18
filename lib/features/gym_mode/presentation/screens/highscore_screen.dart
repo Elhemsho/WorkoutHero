@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../domain/exercise.dart';
 import '../../domain/exercise_tracking_config.dart';
 import '../../domain/highscore.dart';
+import '../../domain/set_result.dart';
+import '../../../../core/l10n.dart';
 
 class HighscoreScreen extends StatelessWidget {
   final Exercise exercise;
@@ -19,6 +21,7 @@ class HighscoreScreen extends StatelessWidget {
     final isDual =
         trackingConfigs[exercise]?.mode == TrackingMode.dualIndependent;
     final isBodyweight = exercise.equipmentType == EquipmentType.bodyweight;
+    final timed = exercise.isTimed;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0D0D12),
@@ -30,8 +33,8 @@ class HighscoreScreen extends StatelessWidget {
         future: HighscoreService.getAllForExercise(exercise),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(
-              child: Text('Highscores konnten nicht geladen werden.',
+            return Center(
+              child: Text(t('Highscores konnten nicht geladen werden.', 'Highscores could not be loaded.'),
                   style: TextStyle(color: Colors.white54)),
             );
           }
@@ -40,9 +43,9 @@ class HighscoreScreen extends StatelessWidget {
           }
           final entries = snapshot.data!;
           if (entries.isEmpty) {
-            return const Center(
+            return Center(
               child: Text(
-                'Noch keine Highscores.\nSchließ eine Übung ab, um zu starten.',
+                t('Noch keine Highscores.\nSchließ eine Übung ab, um zu starten.', 'No highscores yet.\nFinish an exercise to get started.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white54),
               ),
@@ -64,23 +67,23 @@ class HighscoreScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _SummaryTile(
-                      label: isDual ? 'BESTER SATZ / ARM' : 'BESTER SATZ',
-                      value: '$allTimeBest',
+                      label: isDual ? t('BESTER SATZ / ARM', 'BEST SET / ARM') : t('BESTER SATZ', 'BEST SET'),
+                      value: timed ? formatSeconds(allTimeBest) : '$allTimeBest',
                       color: Colors.amber,
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _SummaryTile(
-                      label: 'REPS GESAMT',
-                      value: '$allTimeTotal',
+                      label: timed ? t('ZEIT GESAMT', 'TOTAL TIME') : t('REPS GESAMT', 'TOTAL REPS'),
+                      value: timed ? formatSeconds(allTimeTotal) : '$allTimeTotal',
                       color: Colors.cyanAccent,
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _SummaryTile(
-                      label: isBodyweight ? 'MAX ZUSATZ' : 'MAX GEWICHT',
+                      label: isBodyweight ? t('MAX ZUSATZ', 'MAX EXTRA') : t('MAX GEWICHT', 'MAX WEIGHT'),
                       value: '${_formatWeight(heaviest)} kg',
                       color: const Color(0xFF8E2DE2),
                     ),
@@ -88,7 +91,7 @@ class HighscoreScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 24),
-              const Text('PRO GEWICHT',
+              Text(t('PRO GEWICHT', 'PER WEIGHT'),
                   style: TextStyle(
                       color: Colors.white38,
                       fontSize: 11,
@@ -142,22 +145,24 @@ class HighscoreScreen extends StatelessWidget {
                                     color: Colors.amber, size: 16),
                                 const SizedBox(width: 6),
                                 Text(
-                                  '${e.bestSetReps} Reps${isDual ? ' pro Arm' : ''}',
+                                  timed
+                                      ? formatSeconds(e.bestSetReps)
+                                      : t('${e.bestSetReps} Reps${isDual ? ' pro Arm' : ''}', '${e.bestSetReps} reps${isDual ? ' per arm' : ''}'),
                                   style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 15),
                                 ),
                                 const SizedBox(width: 6),
-                                const Text('bester Satz',
+                                Text(t('bester Satz', 'best set'),
                                     style: TextStyle(
                                         color: Colors.white38, fontSize: 11)),
                               ],
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${e.totalReps} Reps insgesamt'
-                              '${e.bestSetAt != null ? ' · Rekord am ${_formatDate(e.bestSetAt!)}' : ''}',
+                              t('${timed ? formatSeconds(e.totalReps) : '${e.totalReps} Reps'} insgesamt'
+                              '${e.bestSetAt != null ? ' · Rekord am ${_formatDate(e.bestSetAt!)}' : ''}', '${timed ? formatSeconds(e.totalReps) : '${e.totalReps} reps'} in total' '${e.bestSetAt != null ? ' · record on ${_formatDate(e.bestSetAt!)}' : ''}'),
                               style: const TextStyle(
                                   color: Colors.white54, fontSize: 12),
                             ),

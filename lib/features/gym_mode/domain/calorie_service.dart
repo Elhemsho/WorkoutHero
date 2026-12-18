@@ -36,8 +36,12 @@ class CalorieService {
     String? gender,
   }) {
     if (totalReps <= 0 || weightKg <= 0) return 0;
-    final minutes = totalReps * _secondsPerRep(exercise) / 60;
-    final kcal = _metFor(exercise) * 3.5 * weightKg / 200 * minutes *
+    // Zeitübung (Plank): totalReps enthält die gehaltenen Sekunden, MET ~4
+    final minutes = exercise.isTimed
+        ? totalReps / 60
+        : totalReps * _secondsPerRep(exercise) / 60;
+    final met = exercise.isTimed ? 4.0 : _metFor(exercise);
+    final kcal = met * 3.5 * weightKg / 200 * minutes *
         _genderFactor(gender);
     return kcal.round();
   }

@@ -7,6 +7,7 @@ import '../../domain/xp_service.dart';
 import '../../domain/level_up_notifier.dart';
 import '../../domain/calorie_service.dart';
 import '../../../../core/user_prefs_service.dart';
+import '../../../../core/l10n.dart';
 
 enum _ExStatus { done, partial, notDone }
 
@@ -169,10 +170,8 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
   @override
   Widget build(BuildContext context) {
     final doneCount = widget.results.keys.length;
-    final totalReps = widget.results.values.fold<int>(
-        0,
-        (sum, sets) =>
-            sum + sets.fold<int>(0, (s, r) => s + r.leftReps + r.rightReps));
+    final totalReps = widget.results.entries
+        .fold<int>(0, (sum, e) => sum + countedReps(e.key, e.value));
     final totalDuration = widget.results.values.fold<Duration>(
         Duration.zero,
         (sum, sets) =>
@@ -201,8 +200,8 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
                       const SizedBox(height: 10),
                       Text(
                         widget.saveToHistory
-                            ? 'Trainingsplan abgeschlossen'
-                            : widget.planName ?? 'Trainingsplan',
+                            ? t('Trainingsplan abgeschlossen', 'Workout plan completed')
+                            : widget.planName ?? t('Trainingsplan', 'Workout plan'),
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                             color: Colors.white,
@@ -228,7 +227,7 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
                                   const Icon(Icons.bolt,
                                       color: Colors.cyanAccent, size: 18),
                                   const SizedBox(width: 6),
-                                  Text('+$totalEarnedXp XP insgesamt',
+                                  Text(t('+$totalEarnedXp XP insgesamt', '+$totalEarnedXp XP in total'),
                                       style: const TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
@@ -237,7 +236,7 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
                               ),
                               if (_bonusXp > 0) ...[
                                 const SizedBox(height: 4),
-                                Text('davon +$_bonusXp Bonus für kompletten Plan',
+                                Text(t('davon +$_bonusXp Bonus für kompletten Plan', 'incl. +$_bonusXp bonus for the complete plan'),
                                     style: const TextStyle(
                                         color: Colors.white38, fontSize: 11)),
                               ],
@@ -250,26 +249,26 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
                         children: [
                           Expanded(
                             child: _StatBox(
-                              label: 'ÜBUNGEN',
+                              label: t('ÜBUNGEN', 'EXERCISES'),
                               value: '$doneCount/${widget.exercises.length}',
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: _StatBox(
-                                label: 'REPS GESAMT', value: '$totalReps'),
+                                label: t('REPS GESAMT', 'TOTAL REPS'), value: '$totalReps'),
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
                       _StatBox(
-                        label: 'GESAMTDAUER',
+                        label: t('GESAMTDAUER', 'TOTAL DURATION'),
                         value: _format(totalDuration),
                       ),
                       if (_totalCalories != null) ...[
                         const SizedBox(height: 12),
                         _StatBox(
-                          label: 'KALORIEN',
+                          label: t('KALORIEN', 'CALORIES'),
                           value: '~$_totalCalories kcal',
                         ),
                       ],
@@ -302,8 +301,8 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  child: const Text(
-                    'Fertig',
+                  child: Text(
+                    t('Fertig', 'Done'),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                   ),
                 ),
@@ -368,9 +367,9 @@ class _ExerciseResultTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   status == _ExStatus.notDone
-                      ? 'Nicht trainiert'
-                      : '${sets!.length} Sätze · $totalReps Reps'
-                          '${status == _ExStatus.partial ? " · Ziel nicht erreicht" : ""}',
+                      ? t('Nicht trainiert', 'Not trained')
+                      : t('${sets!.length} Sätze · ${formatAmount(exercise, totalReps)}'
+                          '${status == _ExStatus.partial ? " · Ziel nicht erreicht" : ""}', '${sets!.length} sets · ${formatAmount(exercise, totalReps)}' '${status == _ExStatus.partial ? " · target not reached" : ""}'),
                   style: const TextStyle(color: Colors.white54, fontSize: 12),
                 ),
               ],

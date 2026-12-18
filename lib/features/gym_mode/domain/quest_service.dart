@@ -1,8 +1,11 @@
 import 'workout_history.dart';
+import '../../../core/l10n.dart';
 
 enum QuestPeriod { week, month }
 
 class Quest {
+  /// Fester (deutscher) Schlüssel für die XP-Vergabe – unabhängig von der Sprache.
+  final String id;
   final String title;
   final String reward;
   final int rewardXp;
@@ -11,6 +14,7 @@ class Quest {
   final int Function(List<WorkoutHistoryEntry> entries) progressFn;
 
   const Quest({
+    required this.id,
     required this.title,
     required this.reward,
     required this.rewardXp,
@@ -29,9 +33,10 @@ int _completedPlans(List<WorkoutHistoryEntry> entries) => entries
 int _reps(List<WorkoutHistoryEntry> entries) =>
     entries.fold<int>(0, (sum, e) => sum + e.totalReps);
 
-final List<Quest> weeklyQuests = [
+List<Quest> get weeklyQuests => [
   Quest(
-    title: '3 Trainings diese Woche',
+    id: '3 Trainings diese Woche',
+    title: t('3 Trainings diese Woche', '3 workouts this week'),
     reward: '+50 XP',
     rewardXp: 50,
     target: 3,
@@ -39,7 +44,8 @@ final List<Quest> weeklyQuests = [
     progressFn: (entries) => entries.length,
   ),
   Quest(
-    title: '1 Trainingsplan komplett abschließen',
+    id: '1 Trainingsplan komplett abschließen',
+    title: t('1 Trainingsplan komplett abschließen', 'Complete 1 workout plan'),
     reward: '+30 XP',
     rewardXp: 30,
     target: 1,
@@ -47,7 +53,8 @@ final List<Quest> weeklyQuests = [
     progressFn: _completedPlans,
   ),
   Quest(
-    title: '150 Reps insgesamt sammeln',
+    id: '150 Reps insgesamt sammeln',
+    title: t('150 Reps insgesamt sammeln', 'Collect 150 reps in total'),
     reward: '+40 XP',
     rewardXp: 40,
     target: 150,
@@ -56,9 +63,10 @@ final List<Quest> weeklyQuests = [
   ),
 ];
 
-final List<Quest> monthlyQuests = [
+List<Quest> get monthlyQuests => [
   Quest(
-    title: '8 Trainings diesen Monat',
+    id: '8 Trainings diesen Monat',
+    title: t('8 Trainings diesen Monat', '8 workouts this month'),
     reward: '+150 XP',
     rewardXp: 150,
     target: 8,
@@ -66,7 +74,8 @@ final List<Quest> monthlyQuests = [
     progressFn: (entries) => entries.length,
   ),
   Quest(
-    title: '4 Trainingspläne komplett abschließen',
+    id: '4 Trainingspläne komplett abschließen',
+    title: t('4 Trainingspläne komplett abschließen', 'Complete 4 workout plans'),
     reward: '+100 XP',
     rewardXp: 100,
     target: 4,
@@ -74,7 +83,8 @@ final List<Quest> monthlyQuests = [
     progressFn: _completedPlans,
   ),
   Quest(
-    title: '600 Reps insgesamt sammeln',
+    id: '600 Reps insgesamt sammeln',
+    title: t('600 Reps insgesamt sammeln', 'Collect 600 reps in total'),
     reward: '+120 XP',
     rewardXp: 120,
     target: 600,

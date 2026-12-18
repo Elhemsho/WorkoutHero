@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/user_prefs_service.dart';
 import 'intro_tour_screen.dart';
+import '../../../../core/l10n.dart';
 
 const _experienceOptions = ['Anfänger', 'Fortgeschritten', 'Profi'];
 const _goalOptions = ['Muskelaufbau', 'Abnehmen', 'Allgemeine Fitness', 'Kraft steigern'];
@@ -86,7 +87,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF0D0D12),
       appBar: widget.isEditing
-          ? AppBar(backgroundColor: Colors.transparent, title: const Text('Körperdaten'))
+          ? AppBar(backgroundColor: Colors.transparent, title: Text(t('Körperdaten', 'Body data')))
           : null,
       body: SafeArea(
         child: Padding(
@@ -97,40 +98,40 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               children: [
                 if (!widget.isEditing) ...[
                   const SizedBox(height: 12),
-                  const Text('Erzähl uns von dir',
+                  Text(t('Erzähl uns von dir', 'Tell us about yourself'),
                       style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
-                  const Text('Damit wir deine Werte besser einordnen können.',
+                  Text(t('Damit wir deine Werte besser einordnen können.', 'So we can put your stats into context.'),
                       style: TextStyle(color: Colors.white54, fontSize: 13)),
                   const SizedBox(height: 32),
                 ],
                 Row(
                   children: [
-                    Expanded(child: _NumberField(label: 'Größe (cm)', controller: _heightController)),
+                    Expanded(child: _NumberField(label: t('Größe (cm)', 'Height (cm)'), controller: _heightController)),
                     const SizedBox(width: 12),
-                    Expanded(child: _NumberField(label: 'Gewicht (kg)', controller: _weightController)),
+                    Expanded(child: _NumberField(label: t('Gewicht (kg)', 'Weight (kg)'), controller: _weightController)),
                   ],
                 ),
                 const SizedBox(height: 24),
-                const Text('GESCHLECHT', style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
+                Text(t('GESCHLECHT', 'GENDER'), style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: genderOptions.map((g) => _Chip(
-                    label: g,
+                    label: L10n.value(g),
                     active: _gender == g,
                     onTap: () => setState(() => _gender = g),
                   )).toList(),
                 ),
                 const SizedBox(height: 24),
-                const Text('ERFAHRUNG', style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
+                Text(t('ERFAHRUNG', 'EXPERIENCE'), style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: _experienceOptions.map((e) => _Chip(
-                    label: e,
+                    label: L10n.value(e),
                     active: _experience == e,
                     onTap: () => setState(() {
                       _experience = e;
@@ -141,21 +142,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   )).toList(),
                 ),
                 const SizedBox(height: 24),
-                const Text('ZIEL', style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
+                Text(t('ZIEL', 'GOAL'), style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: _goalOptions.map((g) => _Chip(
-                    label: g,
+                    label: L10n.value(g),
                     active: _goal == g,
                     onTap: () => setState(() => _goal = g),
                   )).toList(),
                 ),
                 const SizedBox(height: 24),
-                const Text('WOCHENZIEL', style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
+                Text(t('WOCHENZIEL', 'WEEKLY GOAL'), style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                const Text('Wie oft willst du pro Woche trainieren?',
+                Text(t('Wie oft willst du pro Woche trainieren?', 'How often do you want to train per week?'),
                     style: TextStyle(color: Colors.white54, fontSize: 12)),
                 const SizedBox(height: 10),
                 Row(
@@ -197,20 +198,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           children: [
                             Icon(Icons.health_and_safety_outlined, color: Colors.orangeAccent, size: 20),
                             SizedBox(width: 8),
-                            Text('Gesundheitshinweis',
+                            Text(t('Gesundheitshinweis', 'Health notice'),
                                 style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                           ],
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          'Workout Hero ersetzt keine ärztliche Beratung. Wenn du Vorerkrankungen, '
+                        Text(
+                          t('Workout Hero ersetzt keine ärztliche Beratung. Wenn du Vorerkrankungen, '
                           'Verletzungen oder Beschwerden hast, sprich vor dem Training mit einer Ärztin oder einem Arzt. '
                           'Hör auf deinen Körper und brich bei Schmerzen, Schwindel oder Atemnot sofort ab. '
-                          'Kalorienangaben sind nur Schätzungen.',
+                          'Kalorienangaben sind nur Schätzungen.', 'Workout Hero is no substitute for medical advice. If you have pre-existing conditions, ' 'injuries or complaints, talk to a doctor before training. ' 'Listen to your body and stop immediately if you feel pain, dizziness or shortness of breath. ' 'Calorie figures are only estimates.'),
                           style: TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.4),
                         ),
                         const SizedBox(height: 4),
@@ -223,8 +224,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 activeColor: const Color(0xFF8E2DE2),
                                 onChanged: (v) => setState(() => _healthAccepted = v ?? false),
                               ),
-                              const Expanded(
-                                child: Text('Gelesen und verstanden – ich trainiere auf eigene Verantwortung.',
+                              Expanded(
+                                child: Text(t('Gelesen und verstanden – ich trainiere auf eigene Verantwortung.', 'Read and understood – I train at my own risk.'),
                                     style: TextStyle(color: Colors.white, fontSize: 13)),
                               ),
                             ],
@@ -246,7 +247,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                     child: _saving
                         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : Text(widget.isEditing ? 'Speichern' : 'Los geht\'s', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        : Text(widget.isEditing ? t('Speichern', 'Save') : t('Los geht\'s', 'Let\'s go'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   ),
                 ),
               ],

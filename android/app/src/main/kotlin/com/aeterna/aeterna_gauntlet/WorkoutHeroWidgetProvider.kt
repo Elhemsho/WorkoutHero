@@ -17,13 +17,15 @@ class WorkoutHeroWidgetProvider : HomeWidgetProvider() {
     ) {
         val streak = widgetData.getInt("streak", 0)
         val active = widgetData.getBoolean("active_this_week", false)
+        // Text kommt aus der App (in der gewählten Sprache)
+        val label = widgetData.getString("streak_label", null)
 
         appWidgetIds.forEach { widgetId ->
             val views = RemoteViews(context.packageName, R.layout.workout_hero_widget).apply {
                 setTextViewText(R.id.widget_streak, streak.toString())
                 setTextViewText(
                     R.id.widget_streak_label,
-                    if (streak == 1) "Woche" else "Wochen"
+                    label ?: if (streak == 1) "Woche" else "Wochen"
                 )
                 // Flamme: orange, wenn diese Woche schon trainiert, sonst grau
                 setInt(

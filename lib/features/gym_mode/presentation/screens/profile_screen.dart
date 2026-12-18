@@ -9,6 +9,7 @@ import '../../domain/exercise.dart';
 import '../../domain/xp_service.dart';
 import '../../../pose_tracking/presentation/widgets/level_ring.dart';
 import '../../domain/badge_service.dart';
+import '../../../../core/l10n.dart';
 
 enum _ChartPeriod { day, week, month }
 
@@ -130,7 +131,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   String _displayName(WorkoutHistoryEntry entry) =>
-      _planNames[entry.planId] ?? entry.planName ?? 'Trainingsplan';
+      _planNames[entry.planId] ?? entry.planName ?? t('Trainingsplan', 'Workout plan');
 
   String _formatDate(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
@@ -143,15 +144,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // NEU: Minuten -> Stunden -> Tage, je nachdem was passt
   String _formatTotalDuration(Duration d) {
-    if (d.inMinutes < 60) return '${d.inMinutes} Min';
+    if (d.inMinutes < 60) return t('${d.inMinutes} Min', '${d.inMinutes} min');
     if (d.inHours < 24) {
       final h = d.inHours;
       final m = d.inMinutes % 60;
-      return m > 0 ? '$h Std $m Min' : '$h Std';
+      return m > 0 ? t('$h Std $m Min', '$h h $m min') : t('$h Std', '$h h');
     }
     final days = d.inDays;
     final hours = d.inHours % 24;
-    return hours > 0 ? '$days Tage $hours Std' : '$days Tage';
+    return hours > 0 ? t('$days Tage $hours Std', '$days days $hours h') : t('$days Tage', '$days days');
   }
 
   DateTime _mondayOf(DateTime d) =>
@@ -159,10 +160,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   _ChartResult _chartData() {
     final now = DateTime.now();
-    const weekdayNames = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-    const monthNames = [
-      'Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'
+    final weekdayNames = [t('Mo', 'Mon'), t('Di', 'Tue'), t('Mi', 'Wed'), t('Do', 'Thu'), t('Fr', 'Fri'), t('Sa', 'Sat'), t('So', 'Sun')];
+    final monthNames = [
+      'Jan', 'Feb', t('Mär', 'Mar'), 'Apr', t('Mai', 'May'), 'Jun',
+      'Jul', 'Aug', 'Sep', t('Okt', 'Oct'), 'Nov', t('Dez', 'Dec')
     ];
 
     switch (_period) {
@@ -203,7 +204,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           points.add(_ChartPoint(i, count));
         }
         return _ChartResult(
-            points, ['1. Woche', '2. Woche', '3. Woche', '4. Woche']);
+            points, [t('1. Woche', 'Week 1'), t('2. Woche', 'Week 2'), t('3. Woche', 'Week 3'), t('4. Woche', 'Week 4')]);
 
       case _ChartPeriod.month:
         final currentMonthIndex = now.month - 1;
@@ -246,7 +247,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   for (final entry in _planHistory) {
     for (final ex in entry.results.entries) {
       final exercise = ex.key;
-      final reps = ex.value.fold<int>(0, (s, r) => s + r.leftReps + r.rightReps);
+      var reps = ex.value.fold<int>(0, (s, r) => s + r.leftReps + r.rightReps);
+      if (exercise.isTimed) reps ~/= 3; // Sekunden grob in "Reps" umrechnen
       if (reps == 0 || exercise.muscleWeights.isEmpty) continue;
       for (final mw in exercise.muscleWeights) {
         totals[mw.group] = (totals[mw.group] ?? 0) + reps * mw.weight;
@@ -276,10 +278,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: const Color(0xFF0D0D12),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: const Text('Profil'),
+        title: Text(t('Profil', 'Profile')),
         actions: [
           IconButton(
-            tooltip: 'Freunde',
+            tooltip: t('Freunde', 'Friends'),
             icon: Badge(
               isLabelVisible: _friendNotifications > 0,
               label: Text('$_friendNotifications'),
@@ -392,21 +394,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       Expanded(
                           child: _StatPlaceholder(
-                              label: 'TRAININGS', value: '$totalWorkouts')),
+                              label: t('TRAININGS', 'WORKOUTS'), value: '$totalWorkouts')),
                       const SizedBox(width: 12),
                       Expanded(
                           child: _StatPlaceholder(
-                              label: 'REPS GESAMT', value: '$totalReps')),
+                              label: t('REPS GESAMT', 'TOTAL REPS'), value: '$totalReps')),
                       const SizedBox(width: 12),
                       Expanded(
                           child: _StatPlaceholder(
-                              label: 'ZEIT',
+                              label: t('ZEIT', 'TIME'),
                               value: _formatTotalDuration(totalDuration))),
                     ],
                   ),
                   
                   const SizedBox(height: 28),
-                  const Text('AKTIVITÄT',
+                  Text(t('AKTIVITÄT', 'ACTIVITY'),
                       style: TextStyle(
                           color: Colors.white38,
                           fontSize: 11,
@@ -420,7 +422,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   if (muscleShares.isNotEmpty) ...[
                     const SizedBox(height: 28),
-                    const Text('MUSKELGRUPPEN',
+                    Text(t('MUSKELGRUPPEN', 'MUSCLE GROUPS'),
                         style: TextStyle(
                             color: Colors.white38,
                             fontSize: 11,
@@ -432,7 +434,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 28),
                   Row(
                     children: [
-                      const Text('LETZTE WORKOUTS',
+                      Text(t('LETZTE WORKOUTS', 'RECENT WORKOUTS'),
                           style: TextStyle(
                               color: Colors.white38,
                               fontSize: 11,
@@ -454,9 +456,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 6),
                   if (_planHistory.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 20),
-                      child: Text('Noch keine Trainingspläne absolviert.',
+                      child: Text(t('Noch keine Trainingspläne absolviert.', 'No workout plans completed yet.'),
                           style: TextStyle(color: Colors.white38, fontSize: 13)),
                     )
                   else if (!_expanded)
@@ -612,7 +614,7 @@ class _HistoryCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Text('${entry.totalReps} Reps',
+              Text(t('${entry.totalReps} Reps', '${entry.totalReps} reps'),
                   style: const TextStyle(
                       color: Colors.cyanAccent,
                       fontWeight: FontWeight.w600,
@@ -680,9 +682,9 @@ class _ActivityChartState extends State<_ActivityChart> {
   int? _selected;
 
   String _labelFor(_ChartPeriod p) => switch (p) {
-        _ChartPeriod.day => 'Woche',
-        _ChartPeriod.week => 'Monat',
-        _ChartPeriod.month => 'Jahr',
+        _ChartPeriod.day => t('Woche', 'Week'),
+        _ChartPeriod.week => t('Monat', 'Month'),
+        _ChartPeriod.month => t('Jahr', 'Year'),
       };
 
   @override
@@ -887,7 +889,7 @@ class _ActivityChartState extends State<_ActivityChart> {
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
-            '$count Training${count == 1 ? '' : 's'}',
+            t('$count Training${count == 1 ? '' : 's'}', '$count workout${count == 1 ? '' : 's'}'),
             style: const TextStyle(
                 color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
           ),
@@ -1240,10 +1242,10 @@ class _BadgeDetailDialog extends StatelessWidget {
     Text(def.description, style: const TextStyle(color: Colors.white54, fontSize: 12.5)), // NEU
     const SizedBox(height: 12), // NEU
     if (progress.currentTier.isNotEmpty)
-      Text('Aktuelle Stufe: ${progress.currentTier}',
+      Text(t('Aktuelle Stufe: ${progress.currentTier}', 'Current tier: ${tierLabel(progress.currentTier)}'),
           style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 14))
     else
-      const Text('Noch nicht freigeschaltet', style: TextStyle(color: Colors.white54, fontSize: 14)),
+      Text(t('Noch nicht freigeschaltet', 'Not unlocked yet'), style: TextStyle(color: Colors.white54, fontSize: 14)),
    
     const SizedBox(height: 10),
           if (next != null) ...[
@@ -1257,14 +1259,14 @@ class _BadgeDetailDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text('${progress.currentValue} / ${next.threshold} — noch ${next.threshold - progress.currentValue} bis ${next.label}',
+            Text(t('${progress.currentValue} / ${next.threshold} — noch ${next.threshold - progress.currentValue} bis ${next.label}', '${progress.currentValue} / ${next.threshold} — ${next.threshold - progress.currentValue} more to ${tierLabel(next.label)}'),
                 style: const TextStyle(color: Colors.white54, fontSize: 12)),
           ] else
-            const Text('Höchste Stufe erreicht!', style: TextStyle(color: Colors.green, fontSize: 13)),
+            Text(t('Höchste Stufe erreicht!', 'Highest tier reached!'), style: TextStyle(color: Colors.green, fontSize: 13)),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Schließen')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(t('Schließen', 'Close'))),
       ],
     );
   }
