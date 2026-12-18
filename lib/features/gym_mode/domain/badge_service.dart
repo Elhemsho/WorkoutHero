@@ -19,7 +19,7 @@ class BadgeProgress {
 class BadgeDef {
   final String id;
   final String title;
-  final String description; // NEU
+  final String description;
   final IconData icon;
   final List<BadgeTier> tiers;
   final int Function(List<WorkoutHistoryEntry> history) valueFn;
@@ -27,7 +27,7 @@ class BadgeDef {
   const BadgeDef({
     required this.id,
     required this.title,
-    required this.description, // NEU
+    required this.description,
     required this.icon,
     required this.tiers,
     required this.valueFn,

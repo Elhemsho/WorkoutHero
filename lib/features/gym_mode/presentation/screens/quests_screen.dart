@@ -158,12 +158,11 @@ if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
 class _QuestCard extends StatefulWidget {
   final Quest quest;
   final int progress;
-  final bool animate; // NEU
-
+  final bool animate;
   const _QuestCard({
     required this.quest,
     required this.progress,
-    required this.animate, // NEU
+    required this.animate,
   });
   @override
   State<_QuestCard> createState() => _QuestCardState();

@@ -6,7 +6,7 @@ class WorkoutSession {
   int currentIndex;
   Map<Exercise, List<SetResult>> results;
   Map<Exercise, int> targetReps;
-  Map<Exercise, int> earnedXp; // NEU
+  Map<Exercise, int> earnedXp;
   String? planId;
   String? planName;
 

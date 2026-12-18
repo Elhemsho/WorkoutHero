@@ -35,9 +35,8 @@ class CameraPreviewScreen extends StatefulWidget {
   State<CameraPreviewScreen> createState() => _CameraPreviewScreenState();
 }
 
-// NACHHER (Richtig):
 class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
-  final AudioPlayer _audioPlayer = AudioPlayer(); // <-- HIER HINZUFEGEN!
+  final AudioPlayer _audioPlayer = AudioPlayer();
   CameraController? _controller;
   bool _initialized = false;
   bool _isDetecting = false;
@@ -603,7 +602,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                 ),
               ),
 
-            // NEU: nur bei idle ein Icon (Pfeil zurück), sonst gar keins
+            // Nur bei idle ein Icon (Pfeil zurück), sonst gar keins
             if (_phase == _WorkoutPhase.idle)
               Positioned(
                 top: 48,
@@ -881,7 +880,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
     }
 
     return PopScope(
-      // NEU: nur bei idle darf normal zurückgegangen werden,
+      // Nur bei idle darf normal zurückgegangen werden,
       // bei aktivem Training immer erst Bestätigung
       canPop: _phase == _WorkoutPhase.idle,
       onPopInvokedWithResult: (didPop, result) {

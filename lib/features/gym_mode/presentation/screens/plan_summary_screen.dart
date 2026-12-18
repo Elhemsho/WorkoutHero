@@ -20,7 +20,7 @@ class PlanSummaryScreen extends StatefulWidget {
   final bool showXpSummary;
   final String? planId;
   final String? planName;
-  final int? storedCalories; // NEU: für den Anzeige-Modus (.history)
+  final int? storedCalories; // Für den Anzeige-Modus (.history)
 
   const PlanSummaryScreen._({
     required this.exercises,
@@ -61,7 +61,7 @@ class PlanSummaryScreen extends StatefulWidget {
         showXpSummary: false,
         planId: entry.planId,
         planName: displayName,
-        storedCalories: entry.caloriesBurned, // NEU
+        storedCalories: entry.caloriesBurned,
       );
 
   @override
@@ -80,7 +80,7 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
       _computeCaloriesAndSave();
       _awardCompletionBonus();
     } else {
-      _totalCalories = widget.storedCalories; // NEU: historischer Wert, nicht neu berechnet
+      _totalCalories = widget.storedCalories; // Historischer Wert, nicht neu berechnet
     }
   }
 
@@ -124,7 +124,7 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
         planExercises: widget.exercises,
         results: widget.results,
         targetReps: widget.targetReps,
-        caloriesBurned: calories, // NEU
+        caloriesBurned: calories,
       ));
     } catch (e, st) {
       debugPrint('FEHLER beim Speichern der Plan-Historie: $e\n$st');

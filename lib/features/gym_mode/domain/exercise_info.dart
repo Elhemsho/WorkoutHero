@@ -22,10 +22,6 @@ Map<Exercise, ExerciseInfo> get exerciseInfoMap => {
     equipmentNote: t('Kurzhanteln (eine pro Hand) oder eine Langhantel.', 'Dumbbells (one per hand) or a barbell.'),
     positioningTip:
         t('Handy hochkant auf Hüfthöhe, frontal vor dir, ca. 2 m Abstand. Beide Arme von Schulter bis Hand im Bild. Jeder Arm wird einzeln gezählt.', 'Phone upright at hip height, facing you, about 2 m away. Both arms visible from shoulder to hand. Each arm is counted separately.'),
-    demoImages: [
-    'assets/exercise_images/icon.png',
-    'assets/exercise_images/WorkoutHero_Icon.png',
-  ],
   ),
   Exercise.tricepExtension: ExerciseInfo(
     howTo:

@@ -6,6 +6,8 @@ import '../../../../core/home_widget_service.dart';
 import '../../../../core/support_service.dart';
 import '../../../../core/notification_service.dart';
 import '../../../../core/camera_access.dart';
+import '../../../auth/presentation/screens/change_email_screen.dart';
+import '../../../auth/presentation/screens/change_password_screen.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../../legal/privacy_policy_screen.dart';
 import '../../../onboarding/presentation/screens/intro_tour_screen.dart';
@@ -393,7 +395,22 @@ class _SettingsScreenState extends State<SettingsScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _InfoRow(label: t('E-Mail', 'Email'), value: user?.email ?? t('Unbekannt', 'Unknown')),
+                        _EditableInfoRow(
+                          label: t('E-Mail', 'Email'),
+                          value: user?.email ?? t('Unbekannt', 'Unknown'),
+                          onEdit: () async {
+                            final changed = await Navigator.of(context).push<bool>(
+                                MaterialPageRoute(builder: (_) => const ChangeEmailScreen()));
+                            if (changed == true && mounted) setState(() {});
+                          },
+                        ),
+                        const Divider(color: Colors.white12, height: 24),
+                        _EditableInfoRow(
+                          label: t('Passwort', 'Password'),
+                          value: '••••••••',
+                          onEdit: () => Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => const ChangePasswordScreen())),
+                        ),
                         const Divider(color: Colors.white12, height: 24),
                         _EditableInfoRow(
                           label: t('Größe', 'Height'),
@@ -590,23 +607,6 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-  const _InfoRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(label, style: const TextStyle(color: Colors.white38, fontSize: 12)),
-        const Spacer(),
-        Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
-      ],
-    );
-  }
-}
-
 class _EditableInfoRow extends StatelessWidget {
   final String label;
   final String value;
@@ -618,8 +618,13 @@ class _EditableInfoRow extends StatelessWidget {
     return Row(
       children: [
         Text(label, style: const TextStyle(color: Colors.white38, fontSize: 12)),
-        const Spacer(),
-        Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(value,
+              textAlign: TextAlign.right,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+        ),
         const SizedBox(width: 8),
         InkWell(
           onTap: onEdit,

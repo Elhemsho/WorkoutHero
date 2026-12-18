@@ -55,8 +55,8 @@ class _AppShellState extends State<AppShell> {
   backgroundColor: const Color(0xFF17171F),
   selectedItemColor: const Color(0xFF8E2DE2),
   unselectedItemColor: Colors.white38,
-  selectedFontSize: 12, // NEU
-  unselectedFontSize: 12, // NEU
+  selectedFontSize: 12,
+  unselectedFontSize: 12,
   items: [
           BottomNavigationBarItem(
               icon: Icon(Icons.emoji_events_outlined), label: 'Quests'),

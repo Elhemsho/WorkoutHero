@@ -16,7 +16,7 @@ class PlanProgressScreen extends StatelessWidget {
       .toList();
 
   if (missing.isEmpty) {
-    // NEU: alles geschafft -> direkt weiter, keine Rückfrage nötig
+    // Alles geschafft -> direkt weiter, keine Rückfrage nötig
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => PlanSummaryScreen.live(session: session),
@@ -72,7 +72,7 @@ class PlanProgressScreen extends StatelessWidget {
         backgroundColor: const Color(0xFF0D0D12),
         appBar: AppBar(
           backgroundColor: Colors.transparent,
-          automaticallyImplyLeading: false, // NEU: nie ein Pfeil hier
+          automaticallyImplyLeading: false, // Nie ein Pfeil hier
           toolbarHeight: 72,
           title: Padding(
             padding: const EdgeInsets.only(top: 14),

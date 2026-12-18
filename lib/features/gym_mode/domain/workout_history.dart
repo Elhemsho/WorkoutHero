@@ -66,7 +66,7 @@ class WorkoutHistoryEntry {
       targetReps: (json['targetReps'] as Map<String, dynamic>).map(
         (k, v) => MapEntry(Exercise.values.byName(k), v as int),
       ),
-      caloriesBurned: json['caloriesBurned'] as int?, // NEU
+      caloriesBurned: json['caloriesBurned'] as int?,
     );
     
 }

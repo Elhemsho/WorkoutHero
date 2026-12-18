@@ -142,7 +142,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return '$m:$s';
   }
 
-  // NEU: Minuten -> Stunden -> Tage, je nachdem was passt
+  // Minuten -> Stunden -> Tage, je nachdem was passt
   String _formatTotalDuration(Duration d) {
     if (d.inMinutes < 60) return t('${d.inMinutes} Min', '${d.inMinutes} min');
     if (d.inHours < 24) {
@@ -241,7 +241,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return streak;
   }
 
-  // NEU: Muskelgruppen-Verteilung über alle absolvierten Übungen
+  // Muskelgruppen-Verteilung über alle absolvierten Übungen
   List<_MuscleShare> _muscleShares() {
   final totals = <MuscleGroup, double>{};
   for (final entry in _planHistory) {
@@ -995,7 +995,7 @@ class _LineChartPainter extends CustomPainter {
       oldDelegate.points != points || oldDelegate.selected != selected;
 }
 
-// NEU: Muskelgruppen-Kuchendiagramm, interaktiv
+// Muskelgruppen-Kuchendiagramm, interaktiv
 class _MuscleChart extends StatefulWidget {
   final List<_MuscleShare> shares;
 
@@ -1201,7 +1201,7 @@ class _BadgeTile extends StatelessWidget {
           ),
           const SizedBox(height: 6),
 SizedBox(
-  height: 24, // NEU: feste Höhe für 2 Zeilen, egal ob Titel kurz oder lang ist
+  height: 24, // Feste Höhe für 2 Zeilen, egal ob Titel kurz oder lang ist
   child: Text(
     def.title,
     textAlign: TextAlign.center,
@@ -1227,7 +1227,7 @@ class _BadgeDetailDialog extends StatelessWidget {
     final next = progress.nextTier;
     return AlertDialog(
   backgroundColor: const Color(0xFF17171F),
-  actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8), // NEU
+  actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
   title: Row(
         children: [
           Icon(def.icon, color: color, size: 22),
@@ -1239,8 +1239,8 @@ class _BadgeDetailDialog extends StatelessWidget {
   mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.start,
   children: [
-    Text(def.description, style: const TextStyle(color: Colors.white54, fontSize: 12.5)), // NEU
-    const SizedBox(height: 12), // NEU
+    Text(def.description, style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
+    const SizedBox(height: 12),
     if (progress.currentTier.isNotEmpty)
       Text(t('Aktuelle Stufe: ${progress.currentTier}', 'Current tier: ${tierLabel(progress.currentTier)}'),
           style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 14))
