@@ -14,11 +14,16 @@ WeightAdvice? calculateWeightAdvice({
   required double currentWeight,
   required int targetReps,
   required List<SetResult> sets,
+  bool isDual = false,
 }) {
   if (sets.isEmpty) return null;
 
+  // Zwei Seiten getrennt gezählt: die schwächere Seite zählt.
+  // Sonst: alle Reps des Satzes (rightReps ist dann 0).
   final repsPerSet = sets
-      .map((s) => s.leftReps < s.rightReps ? s.leftReps : s.rightReps)
+      .map((s) => isDual
+          ? (s.leftReps < s.rightReps ? s.leftReps : s.rightReps)
+          : s.leftReps + s.rightReps)
       .toList();
   final failedSets = repsPerSet.where((r) => r < targetReps).length;
   final bodyweightOnly = currentWeight <= 0;
