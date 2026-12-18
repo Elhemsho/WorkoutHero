@@ -3,12 +3,9 @@ import '../../../../core/supabase_kv.dart';
 import '../../domain/exercise.dart';
 import '../../domain/workout_config.dart';
 import '../../../pose_tracking/presentation/screens/camera_preview_screen.dart';
-import '../../domain/exercise_info.dart';
 import '../../domain/recent_exercises.dart';
 import '../../domain/workout_session.dart';
-import '../../../../core/user_scope.dart';
-import '../widgets/exercise_demo_image.dart';
-import '../../../../core/supabase_kv.dart';
+import '../widgets/exercise_info_dialog.dart';
 
 double _weightStep(double current) {
   if (current % 5 == 0) return 2.5;
@@ -125,7 +122,7 @@ class _SetConfigScreenState extends State<SetConfigScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.help_outline),
-            onPressed: () => _showInfoDialog(context, widget.exercise),
+            onPressed: () => showExerciseInfoDialog(context, widget.exercise),
           ),
         ],
       ),
@@ -325,62 +322,4 @@ class _RoundButton extends StatelessWidget {
       ),
     );
   }
-}
-
-void _showInfoDialog(BuildContext context, Exercise exercise) {
-  final info = infoFor(exercise);
-  showDialog(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: const Color(0xFF17171F),
-      title: Text(exercise.label,
-          style: const TextStyle(color: Colors.white, fontSize: 18)),
-      content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ExerciseDemoImage(imagePaths: info.demoImages),
-            const SizedBox(height: 16),
-            const Text('AUSFÜHRUNG',
-                style: TextStyle(
-                    color: Colors.white38,
-                    fontSize: 11,
-                    letterSpacing: 1,
-                    fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(info.howTo, style: const TextStyle(color: Colors.white70)),
-            if (info.equipmentNote != null) ...[
-              const SizedBox(height: 14),
-              const Text('EQUIPMENT',
-                  style: TextStyle(
-                      color: Colors.white38,
-                      fontSize: 11,
-                      letterSpacing: 1,
-                      fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text(info.equipmentNote!,
-                  style: const TextStyle(color: Colors.white70)),
-            ],
-            const SizedBox(height: 14),
-            const Text('POSITIONIERUNG',
-                style: TextStyle(
-                    color: Colors.white38,
-                    fontSize: 11,
-                    letterSpacing: 1,
-                    fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(info.positioningTip,
-                style: const TextStyle(color: Colors.white70)),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('Schließen'),
-        ),
-      ],
-    ),
-  );
 }

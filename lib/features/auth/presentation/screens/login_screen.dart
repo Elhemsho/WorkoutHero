@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/supabase_config.dart';
 import 'register_screen.dart';
+import 'forgot_password_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 
@@ -128,7 +129,20 @@ class _LoginScreenState extends State<LoginScreen> {
                                   fontWeight: FontWeight.bold, fontSize: 16)),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ForgotPasswordScreen(
+                              initialEmail: _emailController.text.trim()),
+                        ),
+                      ),
+                      child: const Text('Passwort vergessen?',
+                          style: TextStyle(color: Colors.white54)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   Center(
                     child: TextButton(
                       onPressed: () {

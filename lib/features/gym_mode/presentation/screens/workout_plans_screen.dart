@@ -85,6 +85,14 @@ class _WorkoutPlansScreenState extends State<WorkoutPlansScreen> {
   }
 
   void _startPlan(WorkoutPlan plan) {
+  if (plan.exercises.length < 3) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Ein Trainingsplan braucht mindestens 3 Übungen. Tipp auf den Stift, um Übungen hinzuzufügen.'),
+      ),
+    );
+    return;
+  }
   final available = plan.exercises.where((e) => e.isAvailable).toList();
   if (available.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -169,9 +177,13 @@ class _WorkoutPlansScreenState extends State<WorkoutPlansScreen> {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        '${plan.exercises.length} Übungen',
-                                        style: const TextStyle(
-                                            color: Colors.white54,
+                                        plan.exercises.length < 3
+                                            ? '${plan.exercises.length} Übungen · mind. 3 nötig'
+                                            : '${plan.exercises.length} Übungen',
+                                        style: TextStyle(
+                                            color: plan.exercises.length < 3
+                                                ? Colors.orangeAccent
+                                                : Colors.white54,
                                             fontSize: 12),
                                       ),
                                     ],

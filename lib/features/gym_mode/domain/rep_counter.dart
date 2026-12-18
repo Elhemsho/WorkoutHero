@@ -9,14 +9,19 @@ class RepCounter {
   final double contractedThreshold;
   final int stabilityFrames;
 
+  /// Übung startet gebeugt (z.B. Schulterdrücken): dann zählt die
+  /// Wiederholung beim Zurückkehren in die gebeugte Startposition.
+  final bool startContracted;
+
   RepCounter({
     this.extendedThreshold = 150,
     this.contractedThreshold = 45,
     this.stabilityFrames = 4,
-  });
+    this.startContracted = false,
+  }) : stage = startContracted ? 'up' : 'down';
 
   int reps = 0;
-  String stage = 'down';
+  String stage;
 
   int _consecutiveContracted = 0;
   int _consecutiveExtended = 0;
@@ -58,7 +63,7 @@ class RepCounter {
 
   void reset() {
     reps = 0;
-    stage = 'down';
+    stage = startContracted ? 'up' : 'down';
     _consecutiveContracted = 0;
     _consecutiveExtended = 0;
   }

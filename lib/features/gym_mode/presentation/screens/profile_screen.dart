@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../social/domain/friends_service.dart';
+import '../../../social/presentation/screens/friends_screen.dart';
 import 'settings_screen.dart';
 import 'plan_summary_screen.dart';
 import '../../domain/workout_history.dart';
@@ -55,6 +57,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, String> _planNames = {};
   bool _loaded = false;
   bool _expanded = false;
+  bool _badgesExpanded = false;
+  int _friendNotifications = 0;
+
+  Future<void> _loadFriendNotifications() async {
+    final n = await FriendsService.notificationCount();
+    if (mounted) setState(() => _friendNotifications = n);
+  }
+
+  /// Sortierung: höchste Stufe zuerst, bei Gleichstand näher am nächsten Rang.
+  double _badgeScore(BadgeDef def, BadgeProgress p) {
+    const rank = {'Bronze': 1, 'Silber': 2, 'Gold': 3, 'Platin': 4, 'Freigeschaltet': 2};
+    final tierScore = (rank[p.currentTier] ?? 0).toDouble();
+    final next = p.nextTier;
+    final progress = next == null
+        ? 1.0
+        : (p.currentValue / next.threshold).clamp(0.0, 1.0).toDouble();
+    return tierScore * 10 + progress;
+  }
+
   _ChartPeriod _period = _ChartPeriod.week;
   int _totalXp = 0;
 
@@ -83,7 +104,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _totalXp = xp;
         _loaded = true;
       });
+      _syncPublicProfile();
+      _loadFriendNotifications();
     }
+  }
+
+  /// Werte, die Freunde sehen, aktuell halten.
+  void _syncPublicProfile() {
+    final ranked = badgeDefs
+        .map((d) => (def: d, progress: d.evaluate(_planHistory)))
+        .where((b) => b.progress.currentTier.isNotEmpty)
+        .toList()
+      ..sort((a, b) => _badgeScore(b.def, b.progress)
+          .compareTo(_badgeScore(a.def, a.progress)));
+    FriendsService.syncStats(
+      level: XpService.levelInfoFor(_totalXp).level,
+      streak: _weekStreak(),
+      totalWorkouts: _planHistory.length,
+      totalReps: _planHistory.fold<int>(0, (sum, e) => sum + e.totalReps),
+      topBadges: [
+        for (final b in ranked.take(4))
+          (id: b.def.id, tier: b.progress.currentTier)
+      ],
+    );
   }
 
   String _displayName(WorkoutHistoryEntry entry) =>
@@ -219,22 +262,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   return result;
 }
 
-double _ringWidth(int level) {
-  if (level >= 20) return 5;
-  if (level >= 15) return 4;
-  if (level >= 10) return 3;
-  if (level >= 5) return 2;
-  return 0;
-}
-
-Color _ringColor(int level) {
-  if (level >= 20) return Colors.amber;
-  if (level >= 15) return Colors.pinkAccent;
-  if (level >= 10) return Colors.cyanAccent;
-  if (level >= 5) return const Color(0xFF8E2DE2);
-  return Colors.transparent;
-}
-
   @override
   Widget build(BuildContext context) {
     final totalWorkouts = _planHistory.length;
@@ -251,6 +278,22 @@ Color _ringColor(int level) {
         backgroundColor: Colors.transparent,
         title: const Text('Profil'),
         actions: [
+          IconButton(
+            tooltip: 'Freunde',
+            icon: Badge(
+              isLabelVisible: _friendNotifications > 0,
+              label: Text('$_friendNotifications'),
+              backgroundColor: Colors.redAccent,
+              child: const Icon(Icons.group_outlined),
+            ),
+            onPressed: () async {
+              setState(() => _friendNotifications = 0);
+              await Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const FriendsScreen()),
+              );
+              _loadFriendNotifications();
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             onPressed: () {
@@ -272,28 +315,21 @@ Color _ringColor(int level) {
   child: Stack(
     clipBehavior: Clip.none,
     children: [
-      Container(
-  width: 88,
-  height: 88,
-  padding: EdgeInsets.all(_ringWidth(levelInfo.level)),
-  decoration: BoxDecoration(
-    shape: BoxShape.circle,
-    color: _ringColor(levelInfo.level),
-    boxShadow: levelInfo.level >= 10
-        ? [BoxShadow(color: _ringColor(levelInfo.level).withValues(alpha: 0.6), blurRadius: 16, spreadRadius: 1)]
-        : null,
-  ),
-  child: Container(
-    decoration: const BoxDecoration(
-      shape: BoxShape.circle,
-      gradient: LinearGradient(colors: [Colors.cyanAccent, Color(0xFF8E2DE2)]),
-    ),
-    child: const Icon(Icons.person, color: Colors.white, size: 40),
-  ),
-),
+      LevelRing(
+        level: levelInfo.level,
+        child: Container(
+          width: 80,
+          height: 80,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(colors: [Colors.cyanAccent, Color(0xFF8E2DE2)]),
+          ),
+          child: const Icon(Icons.person, color: Colors.white, size: 40),
+        ),
+      ),
       Positioned(
-        right: -6,
-        bottom: -6,
+        right: 8,
+        bottom: 8,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
@@ -458,21 +494,58 @@ Color _ringColor(int level) {
                       ),
                     ),
                   const SizedBox(height: 28),
-const Text('BADGES',
-    style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
-const SizedBox(height: 10),
-GridView.count(
-  crossAxisCount: 4,
-  shrinkWrap: true,
-  physics: const NeverScrollableScrollPhysics(),
-  crossAxisSpacing: 8,
-  mainAxisSpacing: 14,
-  childAspectRatio: 0.85,
-  children: badgeDefs.map((def) {
-    final progress = def.evaluate(_allHistory.where((e) => e.planId != null).toList());
-    return _BadgeTile(def: def, progress: progress);
-  }).toList(),
-),
+                  Row(
+                    children: [
+                      const Text('BADGES',
+                          style: TextStyle(
+                              color: Colors.white38,
+                              fontSize: 11,
+                              letterSpacing: 1,
+                              fontWeight: FontWeight.bold)),
+                      const Spacer(),
+                      IconButton(
+                        icon: AnimatedRotation(
+                          turns: _badgesExpanded ? 0.5 : 0,
+                          duration: const Duration(milliseconds: 200),
+                          child: const Icon(Icons.keyboard_arrow_down,
+                              color: Colors.white54),
+                        ),
+                        onPressed: () => setState(
+                            () => _badgesExpanded = !_badgesExpanded),
+                      ),
+                    ],
+                  ),
+                  Builder(builder: (context) {
+                    final planEntries =
+                        _allHistory.where((e) => e.planId != null).toList();
+                    final ranked = badgeDefs
+                        .map((d) => (def: d, progress: d.evaluate(planEntries)))
+                        .toList()
+                      ..sort((a, b) {
+                        final r = _badgeScore(b.def, b.progress)
+                            .compareTo(_badgeScore(a.def, a.progress));
+                        return r;
+                      });
+                    final visible =
+                        _badgesExpanded ? ranked : ranked.take(8).toList();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        GridView.count(
+                          crossAxisCount: 4,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 14,
+                          childAspectRatio: 0.85,
+                          children: [
+                            for (final b in visible)
+                              _BadgeTile(def: b.def, progress: b.progress),
+                          ],
+                        ),
+                      ],
+                    );
+                  }),
                 ],
               ),
       ),

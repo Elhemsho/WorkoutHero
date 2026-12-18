@@ -14,10 +14,11 @@ import '../../../gym_mode/domain/exercise_tracking_config.dart';
 import '../../../gym_mode/domain/workout_session.dart';
 import '../../../gym_mode/presentation/screens/workout_summary_screen.dart';
 import '../../../gym_mode/presentation/screens/plan_summary_screen.dart';
-import '../../../gym_mode/Presentation/screens/plan_progress_screen.dart';
+import '../../../gym_mode/presentation/screens/plan_progress_screen.dart';
 import '../../../../core/user_prefs_service.dart';
 import 'package:audioplayers/audioplayers.dart';
-import '../../../gym_mode/domain/exercise.dart'; // Pfad ggf. anpassen
+import '../../../gym_mode/domain/exercise.dart';
+import '../../../gym_mode/presentation/widgets/exercise_info_dialog.dart';
 
 enum _WorkoutPhase { idle, countdown, active, resting }
 
@@ -45,6 +46,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
   );
 
   late final ExerciseTrackingConfig _cfg;
+  late final bool _trackingAvailable;
   late final RepCounter _leftCounter;
   late final RepCounter _rightCounter;
   double? _smoothedLeftAngle;
@@ -67,6 +69,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
   final List<SetResult> _completedSets = [];
   bool _targetReachedThisSet = false;
   bool _showMotivationPopup = false;
+  bool _paused = false;
 
   DateTime? _workoutStartTime;
 
@@ -75,21 +78,73 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
   @override
   void initState() {
     super.initState();
+    _trackingAvailable = hasTracking(widget.config.exercise);
     _cfg = trackingConfigs[widget.config.exercise] ?? trackingConfigs[Exercise.squats]!;
     _leftCounter = RepCounter(
       extendedThreshold: _cfg.extendedThreshold,
       contractedThreshold: _cfg.contractedThreshold,
       stabilityFrames: _cfg.stabilityFrames,
+      startContracted: _cfg.startContracted,
     );
     _rightCounter = RepCounter(
       extendedThreshold: _cfg.extendedThreshold,
       contractedThreshold: _cfg.contractedThreshold,
       stabilityFrames: _cfg.stabilityFrames,
+      startContracted: _cfg.startContracted,
     );
     UserPrefsService.getSoundEnabled().then((v) {
   if (mounted) setState(() => _soundEnabled = v);
 });
     _initCamera();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showCameraHintOnce());
+  }
+
+  /// Einmaliger Hinweis vor der allerersten Übung.
+  Future<void> _showCameraHintOnce() async {
+    if (await UserPrefsService.getFlag('camera_hint_seen')) return;
+    if (!mounted) return;
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF17171F),
+        title: const Row(
+          children: [
+            Icon(Icons.videocam_outlined, color: Colors.cyanAccent),
+            SizedBox(width: 10),
+            Text('Kurz vorab', style: TextStyle(color: Colors.white)),
+          ],
+        ),
+        content: const Text(
+          '• Die Kamera erkennt deine Bewegungen nur auf deinem Handy – es wird nichts aufgenommen oder hochgeladen.\n\n'
+          '• Stell das Handy stabil auf, sodass dein ganzer Körper im Bild ist.\n\n'
+          '• Über das ? oben rechts siehst du, ob von vorne oder von der Seite gefilmt wird.\n\n'
+          '• Falsch gezählt? Du kannst die Reps danach korrigieren.',
+          style: TextStyle(color: Colors.white70, height: 1.35),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Verstanden'),
+          ),
+        ],
+      ),
+    );
+    await UserPrefsService.setFlag('camera_hint_seen');
+  }
+
+  void _togglePause() {
+    if (_phase != _WorkoutPhase.active) return;
+    setState(() {
+      _paused = !_paused;
+      if (_paused) {
+        _stopwatch.stop();
+      } else {
+        // Glättung neu starten, damit die Pause keine Wiederholung auslöst
+        _smoothedLeftAngle = null;
+        _smoothedRightAngle = null;
+        _stopwatch.start();
+      }
+    });
   }
 
   Future<void> _initCamera() async {
@@ -146,6 +201,7 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
   }
 
   void _finishCurrentSet() {
+    _paused = false;
     _stopwatch.stop();
     _uiTimer?.cancel();
 
@@ -302,6 +358,12 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
     return calculateAngle(pa, pb, pc);
   }
 
+  Future<void> _toggleSound() async {
+    final v = !_soundEnabled;
+    setState(() => _soundEnabled = v);
+    await UserPrefsService.setSoundEnabled(v);
+  }
+
   void _playRepSound() async {
   if (!_soundEnabled) return;
   await _audioPlayer.play(AssetSource('sounds/rep_beep.mp3'));
@@ -319,7 +381,9 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
         if (mounted && poses.isNotEmpty) {
           final pose = poses.first;
 
-          if (_phase == _WorkoutPhase.active) {
+          if (_phase == _WorkoutPhase.active &&
+              !_paused &&
+              _trackingAvailable) {
             final rawLeft =
                 _confidentAngle(pose, _cfg.leftA, _cfg.leftB, _cfg.leftC);
             final rawRight =
@@ -467,6 +531,50 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                 ),
               ),
 
+            if (_phase == _WorkoutPhase.active ||
+                _phase == _WorkoutPhase.resting) ...[
+              Positioned(
+                top: 48,
+                left: 20,
+                child: _CircleIconButton(
+                  icon: _soundEnabled ? Icons.volume_up : Icons.volume_off,
+                  onTap: _toggleSound,
+                ),
+              ),
+            ],
+
+            if (_phase != _WorkoutPhase.countdown)
+              Positioned(
+                top: 48,
+                right: 20,
+                child: _CircleIconButton(
+                  icon: Icons.help_outline,
+                  onTap: () =>
+                      showExerciseInfoDialog(context, widget.config.exercise),
+                ),
+              ),
+
+            if (_phase == _WorkoutPhase.active && !_trackingAvailable)
+              Positioned(
+                top: 140,
+                left: 24,
+                right: 24,
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.orange.withValues(alpha: 0.6)),
+                  ),
+                  child: const Text(
+                    'Für diese Übung gibt es noch kein automatisches Zählen. '
+                    'Mach deinen Satz, tipp auf "Übung beenden" und trag die Reps danach ein.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white, fontSize: 13),
+                  ),
+                ),
+              ),
+
             if (_phase == _WorkoutPhase.active) ...[
               Positioned(
                 top: 48,
@@ -491,7 +599,9 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                   ],
                 ),
               ),
-              if (_isDual) ...[
+              if (!_trackingAvailable)
+                const SizedBox.shrink()
+              else if (_isDual) ...[
                 Positioned(
                   top: 130,
                   left: 20,
@@ -593,6 +703,33 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                 ),
               ),
 
+            if (_phase == _WorkoutPhase.active && _paused)
+              GestureDetector(
+                onTap: _togglePause,
+                child: Container(
+                  color: Colors.black.withValues(alpha: 0.75),
+                  child: const Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.pause_circle_outline,
+                            color: Colors.cyanAccent, size: 72),
+                        SizedBox(height: 12),
+                        Text('PAUSIERT',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 28,
+                                letterSpacing: 4,
+                                fontWeight: FontWeight.w900)),
+                        SizedBox(height: 8),
+                        Text('Tippen zum Fortsetzen',
+                            style: TextStyle(color: Colors.white60)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
             if (_showMotivationPopup)
               Positioned(
                 top: 0,
@@ -614,12 +751,39 @@ class _CameraPreviewScreenState extends State<CameraPreviewScreen> {
                         color: const Color(0xFF8E2DE2),
                         onTap: _startCountdown,
                       )
-                    : _ActionButton(
-                        label: 'Übung beenden',
-                        color: (_isLastSet && _targetReachedThisSet)
-                            ? Colors.green
-                            : Colors.orange,
-                        onTap: _finishCurrentSet,
+                    : Row(
+                        children: [
+                          SizedBox(
+                            width: 58,
+                            height: 58,
+                            child: ElevatedButton(
+                              onPressed: _togglePause,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF17171F),
+                                foregroundColor: Colors.white,
+                                padding: EdgeInsets.zero,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  side: const BorderSide(color: Colors.white24),
+                                ),
+                                elevation: 6,
+                              ),
+                              child: Icon(
+                                  _paused ? Icons.play_arrow : Icons.pause,
+                                  size: 28),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _ActionButton(
+                              label: 'Übung beenden',
+                              color: (_isLastSet && _targetReachedThisSet)
+                                  ? Colors.green
+                                  : Colors.orange,
+                              onTap: _finishCurrentSet,
+                            ),
+                          ),
+                        ],
                       ),
               ),
           ],

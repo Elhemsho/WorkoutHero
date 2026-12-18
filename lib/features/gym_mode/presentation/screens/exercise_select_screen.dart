@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/support_service.dart';
 import '../../domain/exercise.dart';
 import '../../domain/workout_plan.dart';
 import '../../domain/recent_exercises.dart';
@@ -245,9 +246,34 @@ class _ExerciseSelectScreenState extends State<ExerciseSelectScreen> {
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                itemCount: filtered.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemCount: filtered.length + 1,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
+                  if (index == filtered.length) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: OutlinedButton.icon(
+                        onPressed: () => SupportService.showMessageDialog(
+                          context,
+                          type: 'exercise_request',
+                          title: 'Übung anfragen',
+                          intro:
+                              'Dir fehlt eine Übung? Schreib kurz, welche – wir nehmen sie in die App auf.',
+                          hint: 'z.B. Hip Thrust mit Langhantel',
+                        ),
+                        icon: const Icon(Icons.add_circle_outline,
+                            color: Colors.white70),
+                        label: const Text('Übung fehlt? Jetzt anfragen',
+                            style: TextStyle(color: Colors.white70)),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Colors.white24),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    );
+                  }
                   final exercise = filtered[index];
                   return _ExerciseCard(exercise: exercise);
                 },

@@ -1,0 +1,106 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Kontakt / Feedback. Nachrichten landen in Supabase in der Tabelle
+/// `user_messages` (Dashboard → Table Editor).
+class SupportService {
+  /// Öffentliche Support-Adresse – vor dem Store-Release ggf. anpassen.
+  static const supportEmail = 'workoutherosupport@gmail.com';
+  static const appVersion = '1.0.0';
+
+  static Future<void> send({
+    required String type, // 'exercise_request' | 'feedback' | 'bug'
+    required String message,
+  }) async {
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    await client.from('user_messages').insert({
+      'user_id': user?.id,
+      'email': user?.email,
+      'type': type,
+      'message': message.trim(),
+      'app_version': appVersion,
+    });
+  }
+
+  /// Dialog mit Textfeld; gibt true zurück, wenn gesendet wurde.
+  static Future<bool> showMessageDialog(
+    BuildContext context, {
+    required String type,
+    required String title,
+    required String hint,
+    String? intro,
+  }) async {
+    final controller = TextEditingController();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final text = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF17171F),
+        title: Text(title, style: const TextStyle(color: Colors.white)),
+        content: SingleChildScrollView(
+          child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (intro != null) ...[
+              Text(intro,
+                  style: const TextStyle(color: Colors.white54, fontSize: 13)),
+              const SizedBox(height: 12),
+            ],
+            TextField(
+              controller: controller,
+              autofocus: true,
+              maxLines: 4,
+              minLines: 3,
+              maxLength: 2000,
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: const TextStyle(color: Colors.white38),
+                filled: true,
+                fillColor: const Color(0xFF0D0D12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Abbrechen')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, controller.text),
+              child: const Text('Senden')),
+        ],
+      ),
+    );
+
+    if (text == null || text.trim().isEmpty) return false;
+    try {
+      await send(type: type, message: text);
+      messenger.showSnackBar(
+          const SnackBar(content: Text('Danke! Deine Nachricht wurde gesendet.')));
+      return true;
+    } catch (e) {
+      debugPrint('Senden fehlgeschlagen: $e');
+      messenger.showSnackBar(const SnackBar(
+          content: Text('Senden fehlgeschlagen. Bitte später nochmal versuchen.')));
+      return false;
+    }
+  }
+
+  static Future<void> copyEmail(BuildContext context) async {
+    await Clipboard.setData(const ClipboardData(text: supportEmail));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('E-Mail-Adresse kopiert')));
+    }
+  }
+}

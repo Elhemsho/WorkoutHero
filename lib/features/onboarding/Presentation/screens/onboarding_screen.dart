@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/user_prefs_service.dart';
-import '../../../../app_shell.dart';
+import 'intro_tour_screen.dart';
 
 const _experienceOptions = ['Anfänger', 'Fortgeschritten', 'Profi'];
 const _goalOptions = ['Muskelaufbau', 'Abnehmen', 'Allgemeine Fitness', 'Kraft steigern'];
@@ -19,7 +19,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _weightController = TextEditingController(text: '75');
   String _experience = 'Anfänger';
   String _goal = 'Allgemeine Fitness';
+  String _gender = 'Männlich';
+  int _weeklyGoal = 2;
+  bool _weeklyGoalTouched = false; // nutzt Vorschlag je Erfahrung, bis selbst gewählt
   bool _saving = false;
+  bool _healthAccepted = false;
 
   @override
   void initState() {
@@ -35,6 +39,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         if (data['weightKg'] != null) _weightController.text = (data['weightKg'] as double).toStringAsFixed(0);
         if (data['experience'] != null) _experience = data['experience'] as String;
         if (data['goal'] != null) _goal = data['goal'] as String;
+        if (data['gender'] != null) _gender = data['gender'] as String;
+        _weeklyGoal = data['weeklyGoal'] as int;
+        _weeklyGoalTouched = true;
       });
     }
   }
@@ -49,7 +56,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       weightKg: weight,
       experience: _experience,
       goal: _goal,
+      gender: _gender,
+      weeklyGoal: _weeklyGoal,
     );
+    if (!widget.isEditing) {
+      await UserPrefsService.setFlag('health_notice_accepted');
+    }
     await UserPrefsService.setOnboarded();
 
     if (!mounted) return;
@@ -57,7 +69,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       Navigator.of(context).pop();
     } else {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const AppShell()),
+        MaterialPageRoute(builder: (_) => const IntroTourScreen()),
       );
     }
   }
@@ -100,6 +112,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ],
                 ),
                 const SizedBox(height: 24),
+                const Text('GESCHLECHT', style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: genderOptions.map((g) => _Chip(
+                    label: g,
+                    active: _gender == g,
+                    onTap: () => setState(() => _gender = g),
+                  )).toList(),
+                ),
+                const SizedBox(height: 24),
                 const Text('ERFAHRUNG', style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 10),
                 Wrap(
@@ -108,7 +132,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   children: _experienceOptions.map((e) => _Chip(
                     label: e,
                     active: _experience == e,
-                    onTap: () => setState(() => _experience = e),
+                    onTap: () => setState(() {
+                      _experience = e;
+                      if (!_weeklyGoalTouched) {
+                        _weeklyGoal = UserPrefsService.suggestedWeeklyGoal(e);
+                      }
+                    }),
                   )).toList(),
                 ),
                 const SizedBox(height: 24),
@@ -123,11 +152,93 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     onTap: () => setState(() => _goal = g),
                   )).toList(),
                 ),
-                const SizedBox(height: 36),
+                const SizedBox(height: 24),
+                const Text('WOCHENZIEL', style: TextStyle(color: Colors.white38, fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                const Text('Wie oft willst du pro Woche trainieren?',
+                    style: TextStyle(color: Colors.white54, fontSize: 12)),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: List.generate(7, (i) {
+                    final n = i + 1;
+                    final active = _weeklyGoal == n;
+                    return GestureDetector(
+                      onTap: () => setState(() {
+                        _weeklyGoal = n;
+                        _weeklyGoalTouched = true;
+                      }),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: active ? const Color(0xFF8E2DE2) : const Color(0xFF17171F),
+                          border: Border.all(color: active ? Colors.transparent : Colors.white12),
+                        ),
+                        child: Text('$n',
+                            style: TextStyle(
+                                color: active ? Colors.white : Colors.white70,
+                                fontWeight: FontWeight.bold)),
+                      ),
+                    );
+                  }),
+                ),
+                const SizedBox(height: 28),
+                if (!widget.isEditing) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.orange.withValues(alpha: 0.4)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(Icons.health_and_safety_outlined, color: Colors.orangeAccent, size: 20),
+                            SizedBox(width: 8),
+                            Text('Gesundheitshinweis',
+                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Workout Hero ersetzt keine ärztliche Beratung. Wenn du Vorerkrankungen, '
+                          'Verletzungen oder Beschwerden hast, sprich vor dem Training mit einer Ärztin oder einem Arzt. '
+                          'Hör auf deinen Körper und brich bei Schmerzen, Schwindel oder Atemnot sofort ab. '
+                          'Kalorienangaben sind nur Schätzungen.',
+                          style: TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.4),
+                        ),
+                        const SizedBox(height: 4),
+                        InkWell(
+                          onTap: () => setState(() => _healthAccepted = !_healthAccepted),
+                          child: Row(
+                            children: [
+                              Checkbox(
+                                value: _healthAccepted,
+                                activeColor: const Color(0xFF8E2DE2),
+                                onChanged: (v) => setState(() => _healthAccepted = v ?? false),
+                              ),
+                              const Expanded(
+                                child: Text('Gelesen und verstanden – ich trainiere auf eigene Verantwortung.',
+                                    style: TextStyle(color: Colors.white, fontSize: 13)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 SizedBox(
                   height: 56,
                   child: ElevatedButton(
-                    onPressed: _saving ? null : _save,
+                    onPressed: _saving || (!widget.isEditing && !_healthAccepted) ? null : _save,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF8E2DE2),
                       foregroundColor: Colors.white,

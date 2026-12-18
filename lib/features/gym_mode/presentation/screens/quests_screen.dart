@@ -2,89 +2,8 @@ import 'package:flutter/material.dart';
 import '../../domain/workout_history.dart';
 import '../../domain/xp_service.dart';
 import '../../domain/level_up_notifier.dart';
+import '../../domain/quest_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-enum _QuestPeriod { week, month }
-
-class _Quest {
-  final String title;
-  final String reward;
-  final int rewardXp;
-  final int target;
-  final _QuestPeriod period;
-  final int Function(List<WorkoutHistoryEntry> entries) progressFn;
-
-  const _Quest({
-    required this.title,
-    required this.reward,
-    required this.rewardXp,
-    required this.target,
-    required this.period,
-    required this.progressFn,
-  });
-}
-
-final List<_Quest> _weeklyQuests = [
-  _Quest(
-    title: '3 Trainings diese Woche',
-    reward: '+50 XP',
-    rewardXp: 50,
-    target: 3,
-    period: _QuestPeriod.week,
-    progressFn: (entries) => entries.length,
-  ),
-  _Quest(
-    title: '1 Trainingsplan komplett abschließen',
-    reward: '+30 XP',
-    rewardXp: 30,
-    target: 1,
-    period: _QuestPeriod.week,
-    progressFn: (entries) => entries
-        .where((e) => e.planExercises.isNotEmpty &&
-            e.results.length >= e.planExercises.length)
-        .length,
-  ),
-  _Quest(
-    title: '150 Reps insgesamt sammeln',
-    reward: '+40 XP',
-    rewardXp: 40,
-    target: 100,
-    period: _QuestPeriod.week,
-    progressFn: (entries) =>
-        entries.fold<int>(0, (sum, e) => sum + e.totalReps),
-  ),
-];
-
-final List<_Quest> _monthlyQuests = [
-  _Quest(
-    title: '8 Trainings diesen Monat',
-    reward: '+150 XP',
-    rewardXp: 150,
-    target: 10,
-    period: _QuestPeriod.month,
-    progressFn: (entries) => entries.length,
-  ),
-  _Quest(
-    title: '4 Trainingspläne komplett abschließen',
-    reward: '+100 XP',
-    rewardXp: 100,
-    target: 3,
-    period: _QuestPeriod.month,
-    progressFn: (entries) => entries
-        .where((e) => e.planExercises.isNotEmpty &&
-            e.results.length >= e.planExercises.length)
-        .length,
-  ),
-  _Quest(
-    title: '600 Reps insgesamt sammeln',
-    reward: '+120 XP',
-    rewardXp: 120,
-    target: 400,
-    period: _QuestPeriod.month,
-    progressFn: (entries) =>
-        entries.fold<int>(0, (sum, e) => sum + e.totalReps),
-  ),
-];
 
 class QuestsScreen extends StatefulWidget {
   const QuestsScreen({super.key});
@@ -148,7 +67,7 @@ if (!alreadySeen) {
     final weekKey = _weekKey();
     final monthKey = _monthKey();
 
-    for (final quest in _weeklyQuests) {
+    for (final quest in weeklyQuests) {
       final progress = quest.progressFn(weekEntries);
       final done = progress >= quest.target;
       final awardKey = '${weekKey}_${quest.title}';
@@ -158,7 +77,7 @@ if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
         await XpService.markAwarded(awardKey);
       }
     }
-    for (final quest in _monthlyQuests) {
+    for (final quest in monthlyQuests) {
       final progress = quest.progressFn(monthEntries);
       final done = progress >= quest.target;
       final awardKey = '${monthKey}_${quest.title}';
@@ -202,7 +121,7 @@ if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
                         fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 12),
-                  for (final quest in _weeklyQuests) ...[
+                  for (final quest in weeklyQuests) ...[
                     _QuestCard(
                       quest: quest,
                       progress: quest.progressFn(_weekEntries),
@@ -220,7 +139,7 @@ if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
                         fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 12),
-                  for (final quest in _monthlyQuests) ...[
+                  for (final quest in monthlyQuests) ...[
                     _QuestCard(
                       quest: quest,
                       progress: quest.progressFn(_monthEntries),
@@ -236,7 +155,7 @@ if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
 }
 
 class _QuestCard extends StatefulWidget {
-  final _Quest quest;
+  final Quest quest;
   final int progress;
   final bool animate; // NEU
 

@@ -30,82 +30,150 @@ class WorkoutSummaryScreen extends StatefulWidget {
 }
 
 class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
-  bool _checkedHighscore = false;
-  bool _isNewRecord = false;
-  int _earnedXp = 0;
-  bool _xpAwarded = false;
+  /// Bearbeitbare Kopie der Sätze. Gespeichert wird erst beim Verlassen,
+  /// damit Korrekturen in XP, Highscore, Historie und Kalorien einfließen.
+  late List<SetResult> _sets;
+  int? _previousBest; // bisheriger bester Satz bei diesem Gewicht
+  bool _bestLoaded = false;
+  bool _committed = false;
+  bool _committing = false;
+
+  bool get _isDual =>
+      trackingConfigs[widget.config.exercise]?.mode ==
+      TrackingMode.dualIndependent;
+
+  int get _totalReps =>
+      _sets.fold<int>(0, (sum, s) => sum + s.leftReps + s.rightReps);
+
+  int get _earnedXp => 10 + (_totalReps ~/ 2);
+
+  int get _bestSet => _sets.isEmpty
+      ? 0
+      : _sets
+          .map((s) => HighscoreService.repsOfSet(widget.config.exercise, s))
+          .reduce((a, b) => a > b ? a : b);
+
+  bool get _isNewRecord =>
+      _bestLoaded && _bestSet > 0 && (_previousBest == null || _bestSet > _previousBest!);
 
   @override
   void initState() {
     super.initState();
-    _checkHighscore();
-    _saveHistoryIfStandalone();
-    _awardXp();
+    _sets = List.of(widget.completedSets);
+    _loadPreviousBest();
   }
 
-  Future<void> _saveHistoryIfStandalone() async {
-  if (widget.session != null) return;
-  try {
-    await WorkoutHistoryService.add(WorkoutHistoryEntry(
-      date: DateTime.now(),
-      results: {widget.config.exercise: widget.completedSets},
-      targetReps: {widget.config.exercise: widget.config.targetReps},
-    ));
-  } catch (e, st) {
-    debugPrint('FEHLER beim Speichern der Historie: $e\n$st');
-  }
-}
-
-  Future<void> _awardXp() async {
-  final totalReps = widget.completedSets
-      .fold<int>(0, (sum, s) => sum + s.leftReps + s.rightReps);
-  final xp = 10 + (totalReps ~/ 2);
-
-  try {
-    final result = await XpService.addXp(xp);
-    widget.session?.earnedXp[widget.config.exercise] = xp;
-
-    if (mounted) {
-      setState(() {
-        _earnedXp = xp;
-        _xpAwarded = true;
-      });
+  Future<void> _loadPreviousBest() async {
+    try {
+      final all =
+          await HighscoreService.getAllForExercise(widget.config.exercise);
+      final match = all.where((e) => e.weight == widget.config.weightKg);
+      _previousBest = match.isEmpty ? null : match.first.bestSetReps;
+    } catch (e) {
+      debugPrint('Highscore laden fehlgeschlagen: $e');
     }
-    if (result.leveledUp) {
-      LevelUpNotifier.trigger(result.newLevel);
-    }
-  } catch (e, st) {
-    debugPrint('FEHLER beim Speichern der XP: $e\n$st');
+    if (mounted) setState(() => _bestLoaded = true);
   }
-}
 
-  Future<void> _checkHighscore() async {
-  final totalReps = widget.completedSets
-      .fold<int>(0, (sum, s) => sum + s.leftReps + s.rightReps);
+  /// Speichert alles einmalig: Session, Historie (Einzelübung), XP, Highscore.
+  Future<void> _commit() async {
+    if (_committed || _committing) return;
+    _committing = true;
+    final exercise = widget.config.exercise;
 
-  try {
-    final isRecord = await HighscoreService.checkAndUpdate(
-      widget.config.exercise,
-      widget.config.sets,
-      widget.config.weightKg,
-      totalReps,
-      widget.totalElapsed,
+    widget.session?.results[exercise] = List.of(_sets);
+    widget.session?.earnedXp[exercise] = _earnedXp;
+
+    if (widget.session == null) {
+      try {
+        await WorkoutHistoryService.add(WorkoutHistoryEntry(
+          date: DateTime.now(),
+          results: {exercise: _sets},
+          targetReps: {exercise: widget.config.targetReps},
+        ));
+      } catch (e, st) {
+        debugPrint('FEHLER beim Speichern der Historie: $e\n$st');
+      }
+    }
+
+    try {
+      final result = await XpService.addXp(_earnedXp);
+      if (result.leveledUp) LevelUpNotifier.trigger(result.newLevel);
+    } catch (e, st) {
+      debugPrint('FEHLER beim Speichern der XP: $e\n$st');
+    }
+
+    try {
+      await HighscoreService.recordResult(
+          exercise, widget.config.weightKg, _sets);
+    } catch (e, st) {
+      debugPrint('FEHLER beim Speichern des Highscores: $e\n$st');
+    }
+
+    _committed = true;
+    _committing = false;
+  }
+
+  /// Erst speichern, dann navigieren.
+  Future<void> _leave(void Function() navigate) async {
+    await _commit();
+    if (mounted) navigate();
+  }
+
+  Future<void> _editSet(int index) async {
+    final set = _sets[index];
+    final leftCtrl = TextEditingController(text: '${set.leftReps}');
+    final rightCtrl = TextEditingController(text: '${set.rightReps}');
+
+    Widget field(String label, TextEditingController c) => TextField(
+          controller: c,
+          autofocus: label != 'Rechts',
+          keyboardType: TextInputType.number,
+          style: const TextStyle(color: Colors.white, fontSize: 18),
+          decoration: InputDecoration(
+            labelText: label,
+            labelStyle: const TextStyle(color: Colors.white54),
+            suffixText: 'Reps',
+            suffixStyle: const TextStyle(color: Colors.white38),
+          ),
+        );
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF17171F),
+        title: Text('Satz ${index + 1} korrigieren',
+            style: const TextStyle(color: Colors.white)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: _isDual
+              ? [field('Links', leftCtrl), const SizedBox(height: 8), field('Rechts', rightCtrl)]
+              : [field('Wiederholungen', leftCtrl)],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Speichern')),
+        ],
+      ),
     );
+    if (ok != true) return;
 
-    if (mounted) {
-      setState(() {
-        _isNewRecord = isRecord;
-        _checkedHighscore = true;
-      });
-    }
-  } catch (e, st) {
-    debugPrint('FEHLER beim Speichern des Highscores: $e\n$st');
-    if (mounted) setState(() => _checkedHighscore = true);
+    final l = (int.tryParse(leftCtrl.text.trim()) ?? set.leftReps).clamp(0, 999);
+    final r = _isDual
+        ? (int.tryParse(rightCtrl.text.trim()) ?? set.rightReps).clamp(0, 999)
+        : 0;
+    setState(() {
+      _sets[index] =
+          SetResult(leftReps: l, rightReps: r, duration: set.duration);
+    });
   }
-}
 
   void _backToExerciseSelect() {
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    _leave(() => Navigator.of(context).popUntil((route) => route.isFirst));
   }
 
   String _format(Duration d) {
@@ -116,18 +184,16 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final totalLeft =
-        widget.completedSets.fold<int>(0, (sum, s) => sum + s.leftReps);
-    final totalRight =
-        widget.completedSets.fold<int>(0, (sum, s) => sum + s.rightReps);
+    final totalLeft = _sets.fold<int>(0, (sum, s) => sum + s.leftReps);
+    final totalRight = _sets.fold<int>(0, (sum, s) => sum + s.rightReps);
     final totalReps = totalLeft + totalRight;
-    final isDual = trackingConfigs[widget.config.exercise]!.mode ==
+    final isDual = trackingConfigs[widget.config.exercise]?.mode ==
         TrackingMode.dualIndependent;
 
     final advice = calculateWeightAdvice(
       currentWeight: widget.config.weightKg,
       targetReps: widget.config.targetReps,
-      sets: widget.completedSets,
+      sets: _sets,
     );
 
     final scaffold = Scaffold(
@@ -161,7 +227,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                         style:
                             const TextStyle(color: Colors.white54, fontSize: 13),
                       ),
-                      if (_xpAwarded) ...[
+                      ...[
                         const SizedBox(height: 14),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -187,7 +253,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                           ),
                         ),
                       ],
-                      if (_checkedHighscore && _isNewRecord) ...[
+                      if (_isNewRecord) ...[
                         const SizedBox(height: 14),
                         Container(
                           padding: const EdgeInsets.all(14),
@@ -212,7 +278,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                               SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'Neuer Rekord für diese Kombination!',
+                                  'Neuer Rekord: bester Satz mit diesem Gewicht!',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
@@ -282,8 +348,15 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                         ),
                       ],
                       const SizedBox(height: 20),
-                      for (var i = 0; i < widget.completedSets.length; i++) ...[
-                        Container(
+                      const Text(
+                        'Falsch gezählt? Tipp auf einen Satz, um die Reps zu korrigieren.',
+                        style: TextStyle(color: Colors.white38, fontSize: 12),
+                      ),
+                      const SizedBox(height: 10),
+                      for (var i = 0; i < _sets.length; i++) ...[
+                        GestureDetector(
+                          onTap: () => _editSet(i),
+                          child: Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 12),
                           decoration: BoxDecoration(
@@ -303,22 +376,26 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                               const Spacer(),
                               Text(
                                 isDual
-                                    ? 'L ${widget.completedSets[i].leftReps} · R ${widget.completedSets[i].rightReps}'
-                                    : '${widget.completedSets[i].leftReps} Reps',
+                                    ? 'L ${_sets[i].leftReps} · R ${_sets[i].rightReps}'
+                                    : '${_sets[i].leftReps} Reps',
                                 style: const TextStyle(color: Colors.white54),
                               ),
                               const SizedBox(width: 12),
                               Text(
-                                _format(widget.completedSets[i].duration),
+                                _format(_sets[i].duration),
                                 style: const TextStyle(
                                   color: Colors.cyanAccent,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
+                              const SizedBox(width: 8),
+                              const Icon(Icons.edit_outlined,
+                                  color: Colors.white38, size: 16),
                             ],
                           ),
                         ),
-                        if (i < widget.completedSets.length - 1)
+                        ),
+                        if (i < _sets.length - 1)
                           const SizedBox(height: 10),
                       ],
                     ],
@@ -334,7 +411,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                     width: double.infinity,
                     height: 56,
                     child: ElevatedButton(
-                      onPressed: () {
+                      onPressed: () => _leave(() {
                         Navigator.of(context).pushReplacement(
                           MaterialPageRoute(
                             builder: (_) => isLastInPlan
@@ -342,7 +419,7 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
                                 : PlanProgressScreen(session: widget.session!),
                           ),
                         );
-                      },
+                      }),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF8E2DE2),
                         foregroundColor: Colors.white,
@@ -384,7 +461,16 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
       ),
     );
 
-    if (widget.session == null) return scaffold;
+    if (widget.session == null) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          _backToExerciseSelect();
+        },
+        child: scaffold,
+      );
+    }
 
     return PopScope(
       canPop: false,
@@ -394,6 +480,8 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
         final allDone = widget.session!.exercises
             .every((e) => widget.session!.results.containsKey(e));
         if (allDone) {
+          await _commit();
+          if (!context.mounted) return;
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
               builder: (_) => PlanSummaryScreen.live(session: widget.session!),
@@ -426,6 +514,8 @@ class _WorkoutSummaryScreenState extends State<WorkoutSummaryScreen> {
           ),
         );
         if (confirmed == true && context.mounted) {
+          await _commit();
+          if (!context.mounted) return;
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
               builder: (_) => PlanSummaryScreen.live(session: widget.session!),

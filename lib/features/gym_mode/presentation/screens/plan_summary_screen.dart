@@ -86,11 +86,11 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
   Future<void> _computeCaloriesAndSave() async {
     try {
       final body = await UserPrefsService.getBodyData();
-      final heightCm = body['heightCm'] as double?;
       final weightKg = body['weightKg'] as double?;
+      final gender = body['gender'] as String?;
 
       int? calories;
-      if (heightCm != null && weightKg != null) {
+      if (weightKg != null) {
         var total = 0;
         for (final entry in widget.results.entries) {
           final reps =
@@ -99,7 +99,7 @@ class _PlanSummaryScreenState extends State<PlanSummaryScreen> {
             exercise: entry.key,
             totalReps: reps,
             weightKg: weightKg,
-            heightCm: heightCm,
+            gender: gender,
           );
         }
         calories = total;

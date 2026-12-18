@@ -12,6 +12,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true // für flutter_local_notifications
     }
 
     defaultConfig {
@@ -46,4 +47,5 @@ flutter {
 
 dependencies {
     implementation("androidx.concurrent:concurrent-futures:1.1.0")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

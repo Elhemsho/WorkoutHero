@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/supabase_config.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../social/domain/friends_service.dart';
+import '../../../legal/privacy_policy_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -10,6 +12,7 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
@@ -17,6 +20,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _error;
 
   Future<void> _register() async {
+  final username = _usernameController.text.trim().toLowerCase();
+  if (!FriendsService.usernamePattern.hasMatch(username)) {
+    setState(() => _error =
+        'Benutzername: 3–20 Zeichen, nur Kleinbuchstaben, Zahlen und _.');
+    return;
+  }
   if (_passwordController.text != _confirmController.text) {
     setState(() => _error = 'Passwörter stimmen nicht überein.');
     return;
@@ -31,15 +40,49 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _error = null;
   });
   try {
-    await SupabaseConfig.client.auth.signUp(
+    final available = await SupabaseConfig.client
+        .rpc('username_available', params: {'name': username});
+    if (available != true) {
+      setState(() => _error = 'Der Benutzername @$username ist schon vergeben.');
+      return;
+    }
+    final res = await SupabaseConfig.client.auth.signUp(
       email: _emailController.text.trim(),
       password: _passwordController.text,
+      data: {'username': username}, // Profil wird in Supabase automatisch angelegt
     );
-    if (mounted) Navigator.of(context).pop();
+    // Supabase meldet bei bereits registrierter E-Mail (mit aktiver
+    // Bestätigung) keinen Fehler, sondern einen User ohne Identitäten.
+    if (res.user != null && (res.user!.identities?.isEmpty ?? false)) {
+      setState(() => _error = 'Diese E-Mail wird bereits verwendet. Melde dich stattdessen an.');
+      return;
+    }
+    if (res.session != null) {
+      await FriendsService.setUsername(username); // Absicherung
+      if (mounted) Navigator.of(context).pop();
+    } else {
+      // E-Mail-Bestätigung ist aktiv: erst nach Klick auf den Link einloggen
+      if (!mounted) return;
+      await showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: const Color(0xFF17171F),
+          title: const Text('Fast geschafft!', style: TextStyle(color: Colors.white)),
+          content: const Text(
+            'Wir haben dir eine E-Mail geschickt. Bestätige deine Adresse über den Link und melde dich danach an.',
+            style: TextStyle(color: Colors.white70),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+          ],
+        ),
+      );
+      if (mounted) Navigator.of(context).pop();
+    }
   } on AuthException catch (e) {
   final m = e.message.toLowerCase();
-  setState(() => _error = m.contains('already registered')
-      ? 'Für diese E-Mail existiert bereits ein Konto.'
+  setState(() => _error = m.contains('already registered') || m.contains('already exists')
+      ? 'Diese E-Mail wird bereits verwendet. Melde dich stattdessen an.'
       : m.contains('rate limit') || m.contains('too many requests')
           ? 'Zu viele Versuche. Bitte kurz warten.'
           : m.contains('password')
@@ -54,6 +97,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
+    _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
@@ -86,6 +130,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   style: TextStyle(color: Colors.white54, fontSize: 14),
                 ),
                 const SizedBox(height: 32),
+                _RegField(controller: _usernameController, hint: 'Benutzername', icon: Icons.alternate_email),
+                const Padding(
+                  padding: EdgeInsets.only(top: 6, left: 4),
+                  child: Text('Darüber finden dich Freunde. 3–20 Zeichen: a–z, 0–9, _',
+                      style: TextStyle(color: Colors.white38, fontSize: 11.5)),
+                ),
+                const SizedBox(height: 14),
                 _RegField(controller: _emailController, hint: 'E-Mail', icon: Icons.email_outlined),
                 const SizedBox(height: 14),
                 _RegField(controller: _passwordController, hint: 'Passwort', icon: Icons.lock_outline, obscure: true),
@@ -108,6 +159,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     child: _loading
                         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                         : const Text('Registrieren', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Center(
+                  child: GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen())),
+                    child: const Text.rich(
+                      TextSpan(
+                        style: TextStyle(color: Colors.white38, fontSize: 12),
+                        children: [
+                          TextSpan(text: 'Mit der Registrierung akzeptierst du unsere '),
+                          TextSpan(
+                            text: 'Datenschutzerklärung',
+                            style: TextStyle(
+                                color: Colors.white70,
+                                decoration: TextDecoration.underline),
+                          ),
+                          TextSpan(text: '.'),
+                        ],
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
