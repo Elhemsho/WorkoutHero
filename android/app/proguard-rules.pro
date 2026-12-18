@@ -15,3 +15,11 @@
 # Homescreen-Widget
 -keep class com.henrikseebach.workouthero.WorkoutHeroWidgetProvider { *; }
 -keep class es.antonborri.home_widget.** { *; }
+
+# WorkManager / Room (genutzt von Plugins im Hintergrund).
+# Ohne diese Regeln: Absturz beim Start "Failed to create an instance of androidx.work.impl.WorkDatabase"
+-keep class androidx.work.** { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class **_Impl { *; }
+-keep class androidx.room.** { *; }
+-dontwarn androidx.room.paging.**
